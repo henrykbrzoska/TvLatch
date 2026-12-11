@@ -96,6 +96,12 @@ jobs:
   # `Check striga availability` below fails the job early with instructions.
   build-pc:
     needs: preflight
+    # continue-on-error: striga is a PRIVATE repo (henrykbrzoska/striga) and
+    # cannot be vendored into this public one. build-pc stays red until a
+    # public striga distribution exists; the APK below is the real artifact.
+    # The release job uses `needs.*.result` guards so a failed build-pc does
+    # not block the draft release.
+    continue-on-error: true
     if: needs.preflight.outputs.skip != 'true'
     runs-on: windows-latest
     steps:
@@ -175,9 +181,11 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # NOTE: no android-actions/setup-android here on purpose. That action is
+      # unmaintained and fails installing the obsolete "tools" SDK package
+      # ("Failed to find package 'tools'"). ubuntu-latest runners ship a
+      # preinstalled Android SDK ($ANDROID_HOME + sdkmanager on PATH), which
+      # is all this job needs.
       - name: Make gradlew executable
         working-directory: tv-agent/app
         run: chmod +x ./gradlew
@@ -222,7 +230,9 @@ jobs:
 
   release:
     needs: [preflight, build-pc, build-apk]
-    if: needs.preflight.outputs.skip != 'true'
+    # build-pc is allowed to fail (continue-on-error: private striga not
+    # available on runners). Require only a green build-apk for the draft.
+    if: ${{ needs.preflight.outputs.skip != 'true' && needs.build-apk.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

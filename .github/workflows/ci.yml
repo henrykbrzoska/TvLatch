@@ -118,7 +118,11 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: gradle
-      - uses: android-actions/setup-android@v3
+      # NOTE: no android-actions/setup-android here on purpose. That action is
+      # unmaintained and fails installing the obsolete "tools" SDK package
+      # ("Failed to find package 'tools'"). ubuntu-latest runners ship a
+      # preinstalled Android SDK ($ANDROID_HOME + sdkmanager on PATH), which
+      # is all this job needs.
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses > /dev/null
