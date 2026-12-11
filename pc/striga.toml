@@ -1,0 +1,46 @@
+# striga.toml — the project configuration.
+#
+# data.store      none | file-log | sqlite | postgres | mysql |
+#                 sqlite-vec | pgvector | mongodb | surrealdb |
+#                 qdrant | lancedb
+# data.stores     additional stores, pointed at by
+#                 `#[striga::resource(store = "…")]`
+# cache.store     none | in-process | redis | valkey
+# session.store   none | cookie | memory | cache | database
+# transport       local | ipc | http
+# ai.agent        link the agent runtime into the application
+# ai.model        <provider>/<model>; the key comes from the
+#                 environment, never from this file
+#
+# Changing the store is a one-line change; `striga gen` regenerates
+# the migrations, the repositories and the collection specifications.
+
+[app]
+name = "pc"
+template = "solo"
+
+[data]
+store = "none"
+migrations = "migrations"
+
+[cache]
+store = "none"
+ttl_seconds = 300
+
+[session]
+store = "none"
+cookie_name = "striga_session"
+ttl_seconds = 604800
+same_site = "lax"
+secure = true
+rotate_on_login = true
+
+[transport]
+default = "ipc"
+
+[ui]
+dir = "ui"
+
+[ai]
+agent = false
+model = "openai/gpt-4o-mini"

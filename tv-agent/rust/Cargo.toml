@@ -1,0 +1,23 @@
+[package]
+name = "tvlatch-agent"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tvlatch-core = { path = "../../core" }
+axum = "0.7"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tower-http = { version = "0.5", features = ["cors", "fs"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+chrono = { version = "0.4", features = ["serde"] }
+jni = "0.21"
+getrandom = "0.4"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "tvlatch-agent-test"
+path = "src/test_main.rs"

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "TvLatch PC",
+  "version": "0.1.0",
+  "identifier": "app.striga.pc",
+  "build": {
+    "beforeDevCommand": "npm run start",
+    "devUrl": "http://localhost:4200",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist/pc/browser"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "TvLatch PC",
+        "width": 960,
+        "height": 720,
+        "useHttpsScheme": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost http://localhost:4200 http://127.0.0.1:* http://192.168.0.0/16 http://10.0.0.0/8 ws://localhost:4200"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["icons/icon.ico"]
+  }
+}

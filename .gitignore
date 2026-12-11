@@ -1,0 +1,37 @@
+# --- Rust ---
+target/
+
+# --- Web (Angular) ---
+web/node_modules/
+web/dist/
+web/.angular/
+node_modules/
+
+# --- Bebok runtime / logs ---
+.bebok/run/
+.bebok/**/*.log
+*.log
+
+# --- Android build artefacts ---
+*.apk
+*.aab
+build/
+.gradle/
+local.properties
+*.keystore
+*.jks
+
+# --- Native libraries: ignore everywhere EXCEPT the jniLibs tree
+# (negation works because no parent directory is excluded) ---
+*.so
+!**/jniLibs/**/*.so
+
+# --- NDK toolchain (large, downloaded) ---
+android-ndk-r30/
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp

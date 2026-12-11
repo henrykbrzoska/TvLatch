@@ -1,0 +1,136 @@
+name: CI
+
+# PR gate for TvLatch. Mirrors the Bebok CI philosophy: Rust workspace checks on
+# both OSes with Swatinem/rust-cache (shared-key per OS/target, cache saved only
+# from main/master), plus npm build jobs for the Angular clients and an Android
+# debug APK build.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  NODE_VERSION: 22
+
+jobs:
+  rust:
+    name: rust (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Root workspace = members core + tv-agent/rust (pc/ui/src-tauri is excluded).
+          shared-key: ${{ matrix.os }}-${{ matrix.target }}
+          workspaces: |
+            . -> target
+          save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' }}
+      - name: Format
+        working-directory: .
+        run: cargo fmt --all --check
+      - name: Lint
+        working-directory: .
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Build
+        working-directory: .
+        run: cargo build --workspace
+      - name: Test
+        working-directory: .
+        run: cargo test --workspace
+
+  contract:
+    name: contract
+    runs-on: ubuntu-22.04
+    steps:
+      # Striga is a local framework without a public repository, so the contract
+      # gate cannot run on GitHub. The real check is the local `striga lint:contract`
+      # run from pc/. This job is a placeholder that keeps the gate list explicit.
+      - run: echo "skip - contract gate is local only (striga lint:contract in pc/)"
+
+  web:
+    name: web (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install
+        working-directory: web
+        run: npm ci
+      - name: Build
+        working-directory: web
+        run: npm run build
+
+  pc-ui:
+    # Disabled: pc/ui depends on "file:../../../striga/packages/*", which lives
+    # outside this repository and cannot be resolved on GitHub runners.
+    # Remove the `if` once striga is vendored or published.
+    if: ${{ false }}
+    name: pc-ui (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: pc/ui/package-lock.json
+      - name: Install
+        working-directory: pc/ui
+        run: npm ci
+      - name: Build
+        working-directory: pc/ui
+        run: npm run build
+
+  apk-debug:
+    name: apk-debug
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: Make gradlew executable
+        working-directory: tv-agent/app
+        run: chmod +x ./gradlew
+      - name: Assemble debug APK
+        working-directory: tv-agent/app
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug.apk
+          path: tv-agent/app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

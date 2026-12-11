@@ -1,0 +1,11 @@
+# Rust
+/target/
+
+# Node
+node_modules/
+dist/
+.angular/
+
+# Striga
+.striga/cache/
+.striga/worktrees/

@@ -1,0 +1,4 @@
+[workspace]
+members = ["core", "tv-agent/rust"]
+exclude = ["pc/ui/src-tauri"]
+resolver = "2"

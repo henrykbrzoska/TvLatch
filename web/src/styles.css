@@ -1,0 +1,5 @@
+/* See https://angular.dev/tools/cli/templates/styles.css */
+html, body { margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: #fff; color: #111; }
+button { cursor: pointer; }
+input, select { padding: 0.35rem 0.5rem; }

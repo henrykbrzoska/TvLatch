@@ -1,0 +1,27 @@
+{
+  "name": "tvlatch-web",
+  "version": "0.5.0",
+  "private": true,
+  "description": "TvLatch panel (Angular PWA) - klient API agenta TV",
+  "scripts": {
+    "dev": "ng serve --port 4200 --host 127.0.0.1",
+    "build": "ng build",
+    "start": "ng serve --port 4200 --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.0",
+    "@angular/compiler": "22.3.0",
+    "@angular/core": "22.3.0",
+    "@angular/forms": "22.3.0",
+    "@angular/platform-browser": "22.3.0",
+    "@angular/router": "22.3.0",
+    "@angular/service-worker": "22.3.0",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.0",
+    "@angular/cli": "22.3.0",
+    "@angular/compiler-cli": "22.3.0",
+    "typescript": "~6.0.0"
+  }
+}

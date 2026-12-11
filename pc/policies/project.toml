@@ -1,0 +1,27 @@
+# scaffolded by striga — safe to edit
+
+# Policy layer `project` (docs/02-decisions.md D5).
+#
+# A rule is (subject x action x resource) -> allow | ask | deny.
+# `subject` is matched against `kind:id`, so `agent:*` is every agent
+# and `*` is everyone. The first matching rule in the
+# highest-precedence layer wins; the order of layers is
+# yolo -> agent -> project -> workspace -> org -> default.
+#
+# The default layer allows reads and mutations and **asks** on
+# destructive commands, so a rule allowing a delete belongs here,
+# where code review sees it.
+
+[[rule]]
+subject = "human:*"
+action = "*"
+resource = "*"
+verdict = "allow"
+reason = "a person using this application decides about its own data"
+
+[[rule]]
+subject = "agent:*"
+action = "delete"
+resource = "*"
+verdict = "deny"
+reason = "an agent does not delete data; remove this rule knowingly"
