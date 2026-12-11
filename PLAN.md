@@ -200,3 +200,30 @@ Trzy równoległe checki (yaml-check, tauri-bundle-check, proguard-check) + dwa 
   (`bundle.active:false` → `true` + targets + ikony + WiX/NSIS w workflow, wtedy
   msi/nsis zamiast samego .exe); publiczna dystrybucja strigi (odblokuje build-pc
   i job pc-ui w CI).
+
+## Etap 9d: vendoring Strigi + bundler + porządki CI (2026-12-11, sesja 11)
+
+Stan wyjściowy: Striga była przypięta przez `file:../../../striga/...` i `path = ../../../../striga/...`, czyli poza repo. Przez to `pc-ui` był wyłączony w CI, a build-pc na runnerze nie miał czego zbudować. Bundler był wyłączony (`bundle.active:false`), więc release dawał tylko goły `.exe`.
+
+Zrobione:
+- **Vendoring Strigi** do `vendor/striga/` (~436 KB, bez `target/`, `.bebok/`, `.git/`): 6 crate'ów (`striga-macros`, `striga-contract`, `striga-core`, `striga-obs`, `striga-policy`, `striga-transport`) + 2 pakiety npm (`packages/client`, `packages/signals`) + `Cargo.lock`, `Cargo.toml`, `LICENSE`. `vendor/striga` wyłączony z root workspace (`exclude`).
+- **`pc/ui/package.json`**: `@striga/client` i `@striga/signals` jako `file:../../vendor/striga/packages/*`.
+- **`pc/ui/src-tauri/Cargo.toml`**: zależności `path = "../../../vendor/striga/crates/*"`. Fix: szablon `striga new` generował `striga = { ... }` wskazujące na nieistniejący pakiet `striga`. Poprawne: `striga = { package = "striga-macros", path = "../../../vendor/striga/crates/striga-macros" }` (alias `striga`, faktyczna nazwa pakietu `striga-macros`).
+- **`pc/ui/src-tauri/tauri.conf.json`**: `bundle.active: true`, `targets: ["msi", "nsis"]`, ikony (`32x32`, `128x128`, `icon.icns`, `icon.ico`), `publisher`, `wix.upgradeCode`, `nsis.installMode: currentUser`. `identifier` bez zmian: `app.striga.pc`.
+- **CI (`.github/workflows/ci.yml`, `release.yml`)**: akcje podbite z Node 20 na Node 24:
+  - `actions/checkout` v4 → v5
+  - `actions/setup-node` v4 → v5
+  - `actions/setup-java` v4 → v5
+  - `actions/upload-artifact` v4 → v5
+  - `actions/download-artifact` v4 → v5 (release)
+  - Bez zmian (aktualne): `dtolnay/rust-toolchain@stable`, `Swatinem/rust-cache@v2`, `softprops/action-gh-release@v2`.
+- **`ci.yml` job `pc-ui`**: odblokowany (usunięty `if: ${{ false }}`), komentarz zaktualizowany — Striga jest vendorowana, `npm ci` rozwiązuje się w repo. Job `contract` pozostaje placeholderem.
+- **`release.yml` build-pc**: artefakty `pc.exe` + `bundle/msi/*.msi` + `bundle/nsis/*-setup.exe`. Podpisywanie Authenticode (zakomentowane) obejmuje wszystkie trzy typy.
+- **Dokumentacja**: `scripts/release.md` i `README.md` — usunięte wzmianki o `bundle.active:false`, braku MSI/NSIS i prywatnej Strigi blokującej build-pc; opisane artefakty `.exe` + `.msi` + `-setup.exe`.
+
+Ograniczenia / do sprawdzenia w CI:
+- Tauri CLI sam dociąga WiX/NSIS przy pierwszym buildzie na runnerze (wymaga sieci); pierwszy release z bundlerem trzeba zweryfikować na żywo.
+- Podpisy Authenticode nadal opcjonalne (brak sekretów). Instalatory są unsigned.
+- `striga` CLI (`dev`, `lint:contract`) nadal leci z `E:\striga` — tylko build nie zależy już od prywatnego checkoutu.
+
+Weryfikacja lokalna: patrz wyniki w raporcie sesji 11 (cargo fmt/clippy/test, npm build w `web/` i `pc/ui/`, cargo check w `pc/ui/src-tauri/`).

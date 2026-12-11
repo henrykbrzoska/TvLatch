@@ -1,4 +1,4 @@
 [workspace]
 members = ["core", "tv-agent/rust"]
-exclude = ["pc/ui/src-tauri"]
+exclude = ["pc/ui/src-tauri", "vendor/striga"]
 resolver = "2"

@@ -1,0 +1,22 @@
+[package]
+name = "striga-policy"
+description = "Permission gate: (subject x action x resource) -> allow | ask | deny, in layers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["policy", "authorization", "contracts", "codegen"]
+categories = ["development-tools"]
+
+[dependencies]
+striga-contract.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+globset.workspace = true
+toml.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

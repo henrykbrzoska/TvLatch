@@ -32,9 +32,10 @@ Zabezpieczenie API: parowanie kodem 6-cyfrowym z ekranu TV → token w nagłówk
 ## Status (2026-12-11, v0.1.0)
 
 Działa lokalnie na PC (testowe API + panele) i buduje się w CI na zielono.
-Release v0.1.0 zawiera **tylko `app-release-unsigned.apk`** (bez exe —
-build PC wymaga prywatnego frameworka Striga, niedostępnego na runnerach GitHub).
-APK jest **unsigned** — instalacja tylko przez `adb install`, nie ze sklepu.
+Release v0.1.0 zawiera **tylko `app-release-unsigned.apk`** (wydany przed
+vendoringiem Strigi). Kolejne wersje publikują artefakty Windows: goły `.exe`,
+instalator `.msi` oraz `*-setup.exe` (NSIS). APK jest **unsigned** — instalacja
+tylko przez `adb install`, nie ze sklepu.
 
 ## Szybki start (bez telewizora — testowe API na PC)
 
@@ -68,7 +69,10 @@ wpisując adres prawdziwego TV w `localStorage` pod kluczem `tvlatch.apiBase`.
 
 ## Panel PC (Striga)
 
-Wymaga checkoutu frameworka Striga w `E:\striga` (repo prywatne, nie ma go w tym repo).
+Biblioteki Strigi (crate'y Rust i pakiety npm `@striga/client`, `@striga/signals`)
+są vendorowane w `vendor/striga/` i podpięte lokalnie (`file:` / `path =`), więc
+`npm ci` i `cargo build` w `pc/` nie wymagają osobnego checkoutu.
+Sam CLI `striga` (`dev`, `lint:contract`) nadal jest uruchamiany z `E:\striga`.
 
 ```bat
 cd E:\TvLatch\pc
@@ -78,6 +82,9 @@ E:\striga\target\debug\striga.exe dev
 `striga dev` stawia silnik + `ng serve` (port 4200): parowanie (token → `PairedTv`),
 status live (polling `/api/live`), lock/unlock, dziennik, grant +15 minut.
 Gate kontraktu: `E:\striga\target\debug\striga.exe lint:contract` z katalogu `pc/`.
+
+Build instalatorów (lokalnie, długi): `cd pc/ui && npm run tauri build` →
+`pc/ui/src-tauri/target/release/` (`pc.exe`, `bundle/msi/*.msi`, `bundle/nsis/*-setup.exe`).
 
 ## Instalacja na TV (APK z release)
 
@@ -112,17 +119,16 @@ cargo test --workspace
 ```
 
 Plus `striga lint:contract` z `pc/` i `npm run build` w `web/` / `pc/ui/` po zmianach
-we froncie. CI (`.github/workflows/ci.yml`): rust ubuntu+windows, web, contract
-(placeholder), apk-debug; job `pc-ui` wyłączony (`if: false`) bo `pc/ui`
-zależy od `file:../../../striga/...` — odblokować po publicznej dystrybucji Strigi.
+we froncie. CI (`.github/workflows/ci.yml`): rust ubuntu+windows, web, pc-ui (ubuntu+windows,
+`npm ci` + `npm run build`), contract (placeholder — gate kontraktu jest lokalny),
+apk-debug. Akcje na Node 24 (checkout/setup-node/setup-java/upload-artifact v5).
 Release: patrz `scripts/release.md` (bump 4 plików → tag `vX.Y.Z` → draft → publish
 ręcznie). Szczegóły planu i decyzji: `PLAN.md`.
 
 ## Co jeszcze nie działa
 
-- Brak exe w release (build-pc pada bez Strigi na runnerze).
 - APK unsigned (instalacja tylko `adb install`); signing po dodaniu sekretów
-  (`ANDROID_KEYSTORE_BASE64`, patrz `scripts/release.md`).
-- Bundler Tauri: `bundle.active:false` — samo `.exe`, bez msi/nsis.
+  (`ANDROID_KEYSTORE_BASE64`, patrz `scripts/release.md`). Instalatory Windows
+  (exe/msi/setup) też są unsigned, dopóki nie dodano sekretów Authenticode.
 - Token `PairedTv` jawnym tekstem (jak localStorage w PWA) — do utwardzenia.
 - Sterowanie poza domem (Tailscale/VPN) — na razie tylko LAN.

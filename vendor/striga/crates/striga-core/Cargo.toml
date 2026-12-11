@@ -1,0 +1,28 @@
+[package]
+name = "striga-core"
+description = "Striga runtime: command dispatch through the policy gate, the audit sink and a backend"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["codegen", "contracts", "tauri", "framework", "dispatch"]
+categories = ["development-tools"]
+
+[dependencies]
+striga-contract.workspace = true
+striga-policy.workspace = true
+striga-obs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+
+[features]
+default = []
+# Fixtures shared with `striga-data`, so two backends are checked against one
+# registry instead of two.
+testing = []

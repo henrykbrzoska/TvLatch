@@ -48,16 +48,18 @@ Actions → `release` → Run workflow:
 
 - `preflight` (ubuntu) — spójność 4 wersji z tagiem; outputs
   `sha/tag/version/draft/skip`.
-- `build-pc` (windows-latest) — `npm ci` w `pc/ui`, potem `npm run tauri build`
-  (Tauri 2 CLI). Artefakt `pc-windows`: `target/release/*.exe` +
-  `target/release/bundle/**/*` (msi/nsis, wildcards).
-  **Uwaga:** w `pc/ui/src-tauri/tauri.conf.json` jest obecnie
-  `"bundle": { "active": false }`, więc **DOPÓKI `active:false` artefaktem
-  jest samo `.exe`** — wildcard `bundle/**/*` nic nie znajdzie. Instalatory
-  msi/nsis powstaną dopiero po ustawieniu `"active": true` + dodaniu
-  `targets` (np. `"msi"`, `"nsis"`) + kompletu ikon + WiX Toolset / NSIS
-  na runnerze (akcje `tauri-apps/tauri-action` instalują je automatycznie
-  albo trzeba dodać krok instalacyjny).
+- `build-pc` (windows-latest) — `npm ci` w `pc/ui` (Striga jest vendorowana
+  w `vendor/striga/`, więc `file:` zależności rozwiązują się w repo), potem
+  `npm run tauri build` (Tauri 2 CLI). `bundle.active: true` z targets
+  `msi` + `nsis`. Artefakt `pc-windows` zawiera:
+  - `pc/ui/src-tauri/target/release/*.exe` — goły `pc.exe` (wymaga WebView2,
+    obecnego w Windows 10/11),
+  - `pc/ui/src-tauri/target/release/bundle/msi/*.msi` — instalator MSI (WiX),
+  - `pc/ui/src-tauri/target/release/bundle/nsis/*-setup.exe` — instalator NSIS
+    (`installMode: currentUser`, bez uprawnień admina).
+
+  Tauri CLI sam dociąga narzędzia WiX/NSIS przy pierwszym buildzie, więc
+  runner nie wymaga dodatkowych kroków instalacyjnych.
 - `build-apk` (ubuntu-latest) — Java 17 + Android SDK,
   `./gradlew assembleRelease` w `tv-agent/app` (**unsigned**). Artefakt
   `tv-apk` (`.apk`, required) + `tv-aab` (`.aab`, `if-no-files-found: warn`).
@@ -82,10 +84,11 @@ pusty `tv-agent/app/app/proguard-rules.pro`, **albo** usuń referencję
 
 ## 5. Test artefaktów → publish
 
-1. Otwórz draft release na GitHubie, pobierz `.exe` i `.apk`.
-2. `.exe`: zainstaluj/uruchom na czystym Windows, sprawdź SmartScreen
-   (unsigned = ostrzeżenie, to normalne bez certyfikatu).
-3. `.apk`: `adb install app-release.apk` na TV/emulatorze, sprawdź start.
+1. Otwórz draft release na GitHubie, pobierz `.exe`, `.msi`, `-setup.exe` i `.apk`.
+2. Windows: zainstaluj `*-setup.exe` (NSIS) lub `*.msi` na czystym Windows,
+   sprawdź start i SmartScreen (unsigned = ostrzeżenie, to normalne bez certyfikatu).
+   Goły `pc.exe` można uruchomić bez instalacji, ale to tylko podgląd.
+3. `.apk`: `adb install app-release-unsigned.apk` na TV/emulatorze, sprawdź start.
 4. Jeśli OK: **Publish release** (przycisk na stronie draftu).
 
 ## 6. Signing (opcjonalny, później)
@@ -105,8 +108,8 @@ w Settings → Secrets and variables → Actions:
 base64 -w0 cert.pfx   # Linux; na Windows: [Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))
 ```
 
-Krok dekoduje PFX do `$RUNNER_TEMP` i podpisuje `.exe` + `.msi` przez
-`signtool` (timestamp DigiCert). Bez sekretu krok się pomija.
+Krok dekoduje PFX do `$RUNNER_TEMP` i podpisuje `.exe`, `.msi` i `-setup.exe`
+przez `signtool` (timestamp DigiCert). Bez sekretu krok się pomija.
 
 **Android APK:**
 

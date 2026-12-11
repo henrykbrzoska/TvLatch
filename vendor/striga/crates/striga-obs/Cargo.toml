@@ -1,0 +1,20 @@
+[package]
+name = "striga-obs"
+description = "Observability: tracing setup and the audit sink"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["observability", "tracing", "audit", "logging"]
+categories = ["development-tools"]
+
+[dependencies]
+striga-contract.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+chrono.workspace = true

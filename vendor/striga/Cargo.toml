@@ -1,0 +1,108 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/striga-macros",
+    "crates/striga-contract",
+    "crates/striga-core",
+    "crates/striga-obs",
+    "crates/striga-policy",
+    "crates/striga-transport",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98.1"
+license = "Apache-2.0"
+repository = "https://github.com/henrykbrzoska/striga"
+authors = ["Henryk Brzoska"]
+
+# The version matrix — docs/00-stack.md. One place for the whole workspace.
+[workspace.dependencies]
+# the Striga core
+striga-contract = { path = "crates/striga-contract", version = "0.1.0" }
+striga-macros = { path = "crates/striga-macros", version = "0.1.0" }
+striga-core = { path = "crates/striga-core", version = "0.1.0" }
+striga-policy = { path = "crates/striga-policy", version = "0.1.0" }
+striga-obs = { path = "crates/striga-obs", version = "0.1.0" }
+striga-data = { path = "crates/striga-data", version = "0.1.0" }
+striga-config = { path = "crates/striga-config", version = "0.1.0" }
+striga-mcp = { path = "crates/striga-mcp", version = "0.1.0" }
+striga-agent = { path = "crates/striga-agent", version = "0.1.0" }
+striga-generate = { path = "crates/striga-generate", version = "0.1.0" }
+striga-tools = { path = "crates/striga-tools", version = "0.1.0" }
+striga-pty = { path = "crates/striga-pty", version = "0.1.0" }
+
+# serde / errors
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+anyhow = "1"
+
+# the codegen chain (L0/L1) — docs/00-stack.md
+schemars = "1.2.3"
+specta = { version = "2.0.0-rc.28", features = ["derive", "serde_json", "chrono", "uuid"] }
+specta-serde = "0.0.15"
+specta-typescript = "0.0.15"
+syn = { version = "3.0.10", features = ["full", "extra-traits", "visit-mut", "parsing", "printing"] }
+quote = "1"
+proc-macro2 = "1"
+prettyplease = "0.3.0"
+
+# CLI
+clap = { version = "4.6.9", features = ["derive", "env"] }
+
+# observability
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# data and runtime -- docs/00-stack.md
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-none", "sqlite", "macros", "migrate", "json", "chrono", "uuid"] }
+tokio = { version = "1.54", features = ["full"] }
+
+# MCP -- docs/00-stack.md. `server` carries transport-async-rw + schemars; the
+# tool list is dynamic (a function of the registry), so `macros` is not needed.
+rmcp = { version = "3.11.0", default-features = false, features = ["server", "transport-io"] }
+
+# validation and OpenAPI (L0)
+utoipa = "6.0.0"
+garde = { version = "0.23.0", features = ["derive"] }
+
+# tooling
+blake3 = "1"
+globset = "0.4.21"
+regex = "1.13.2"
+# Pinned exactly, and NOT 0.9: see docs/21-phase2-tools.md §2.1. 0.9.0 hardcodes
+# PSEUDOCONSOLE_INHERIT_CURSOR, so conhost withholds every byte of child output
+# until the host answers its `ESC[6n`, and a gracefully exiting child is never
+# observed as exited by `try_wait` — which is exactly what `mark_exited` relies
+# on. Verified by running it, not by reading about it.
+portable-pty = "=0.8.1"
+bytes = "1.12.2"
+tokio-util = "0.7.20"
+libc = "0.2.191"
+windows = { version = "0.62.2", default-features = false }
+async-trait = "0.1.92"
+futures = "0.3.34"
+reqwest = { version = "0.12.24", default-features = false, features = ["json", "stream", "rustls-tls"] }
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+heck = "0.5"
+toml = { version = "1.2.2", features = ["preserve_order"] }
+
+# dev
+insta = { version = "1.49.0", features = ["yaml", "glob"] }
+rstest = "0.28.0"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev]
+debug = "line-tables-only"   # full debuginfo blew bebok's target up to 40+ GB
+incremental = false
+
+[profile.test]
+debug = "line-tables-only"
+incremental = false

@@ -1,6 +1,6 @@
 {
   "name": "pc",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "start": "ng serve",
@@ -14,8 +14,8 @@
     "@angular/forms": "22.3.0",
     "@angular/platform-browser": "22.3.0",
     "@angular/router": "22.3.0",
-    "@striga/client": "file:../../../striga/packages/client",
-    "@striga/signals": "file:../../../striga/packages/signals",
+    "@striga/client": "file:../../vendor/striga/packages/client",
+    "@striga/signals": "file:../../vendor/striga/packages/signals",
     "@tauri-apps/api": "2.12.5",
     "rxjs": "7.8.2",
     "tslib": "2.8.1"

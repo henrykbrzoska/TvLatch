@@ -28,7 +28,7 @@ jobs:
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -70,8 +70,8 @@ jobs:
         os: [ubuntu-22.04, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -84,10 +84,9 @@ jobs:
         run: npm run build
 
   pc-ui:
-    # Disabled: pc/ui depends on "file:../../../striga/packages/*", which lives
-    # outside this repository and cannot be resolved on GitHub runners.
-    # Remove the `if` once striga is vendored or published.
-    if: ${{ false }}
+    # Striga is vendored in vendor/striga (packages/client + packages/signals are
+    # referenced as file:../../vendor/striga/packages/*), so npm ci resolves on
+    # runners without any external checkout.
     name: pc-ui (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -95,8 +94,8 @@ jobs:
         os: [ubuntu-22.04, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -112,8 +111,8 @@ jobs:
     name: apk-debug
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -134,7 +133,7 @@ jobs:
       - name: Assemble debug APK
         working-directory: tv-agent/app
         run: ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: app-debug.apk
           path: tv-agent/app/app/build/outputs/apk/debug/app-debug.apk

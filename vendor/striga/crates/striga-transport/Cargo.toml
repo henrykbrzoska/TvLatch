@@ -1,0 +1,28 @@
+[package]
+name = "striga-transport"
+description = "Transport layer: local in-process calls and the Tauri IPC command name"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["tauri", "transport", "ipc", "contracts"]
+categories = ["development-tools"]
+
+[dependencies]
+striga-contract.workspace = true
+striga-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+specta.workspace = true
+schemars.workspace = true
+
+[features]
+default = ["local"]
+local = []
+# `ipc` is the Tauri side. The command name lives in this crate so the
+# template and `@striga/client` cannot drift. The Tauri `#[command]` itself
+# stays in the app template: pulling `tauri` into the workspace would make
+# every `cargo test` build the webview stack.
+ipc = []

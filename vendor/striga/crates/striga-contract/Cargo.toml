@@ -1,0 +1,27 @@
+[package]
+name = "striga-contract"
+description = "The Striga contract model: resources, fields, commands, events, policies + the codegen IR"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["codegen", "contracts", "tauri", "code-generation", "framework"]
+categories = ["development-tools::code-generators"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+schemars.workspace = true
+specta.workspace = true
+specta-serde.workspace = true
+specta-typescript.workspace = true
+utoipa.workspace = true
+blake3.workspace = true
+heck.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+rstest.workspace = true
