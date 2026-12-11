@@ -171,3 +171,32 @@ Trzy równoległe checki (yaml-check, tauri-bundle-check, proguard-check) + dwa 
 - `striga build` != `tauri build`: pierwsze to narzędzie release'owe strigi (Usage: striga.exe build [OPTIONS]), drugie kompiluje frontend+Rust. Release używa tauri build.
 - 4 wersje zgodne (0.1.0 wszędzie); ci.yml PASS (rust/contract-placeholder/web/pc-ui-wyłączony/apk-debug).
 - Git: diagnoza nieustalona (agent bez basha); git.exe 2.44 z 02.2024 vs Windows 10.0.26300 (Insider?) — hipotezy: antywirus/ASR, stary git vs nowy Windows, wiszące procesy. Kroki: tasklist, set GIT/HOME, bezpośredni mingw64 git.exe, test w zwykłym cmd, Get-MpPreference, aktualizacja Gita.
+
+## Etap 9c: tag v0.1.0 + draft release (2026-12-11, sesja 10)
+
+- Git działa przez krótką ścieżkę bez spacji: `C:\PROGRA~1\Git\mingw64\bin\git.exe`
+  (długie `C:\Program Files\Git\mingw64\bin\git.exe` pada w `bash` na parsowaniu
+  spacji przez cmd — `PROGRA~1` omija problem; wiszące procesy już nie występują).
+- Tag: `v0.1.0` na commicie `5796a04` (gradle: drop hardcoded org.gradle.java.home),
+  push `git push origin v0.1.0` — OK.
+- Workflow `release` dla tagu: run 48859490247
+  (https://github.com/henrykbrzoska/TvLatch/actions/runs/48859490247) —
+  dokładnie wg przewidywań z sesji 9:
+  - preflight success (4 wersje 0.1.0 zgodne),
+  - build-apk success (assembleRelease unsigned, 2m07s),
+  - build-pc FAILURE na kroku `Check striga availability` (oczekiwane —
+    striga prywatna, brak na runnerze; continue-on-error, nie blokuje release),
+  - release success → draft utworzony.
+- Draft release: `v0.1.0` (Draft, github-actions[bot], 2026-12-11),
+  https://github.com/henrykbrzoska/TvLatch/releases (zakładka Releases → Draft v0.1.0).
+  Artefakty: TYLKO `app-release-unsigned.apk` (exe NIE — build-pc pada bez strigi,
+  zgodnie z przewidywaniami). Notka `.aab`: brak (powstaje dopiero z bundleRelease).
+- Publikacja (un-draft) WSTRZYMANA — czeka na zgodę użytkownika (reguła z sesji 9).
+- [Sesja 10] OPUBLIKOWANO za zgodą użytkownika: `gh release edit v0.1.0 --draft=false`
+  (published 2026-12-11T19:38:27Z) → https://github.com/henrykbrzoska/TvLatch/releases/tag/v0.1.0.
+- Zostało na kolejne sesje: signing APK (ANDROID_KEYSTORE_BASE64) i exe
+  (Authenticode) po dodaniu sekretów; updater Tauri + signing klucza; ewentualny
+  drugi APK gdyby leanback przeszkadzał na telefonie; bundler Tauri
+  (`bundle.active:false` → `true` + targets + ikony + WiX/NSIS w workflow, wtedy
+  msi/nsis zamiast samego .exe); publiczna dystrybucja strigi (odblokuje build-pc
+  i job pc-ui w CI).
