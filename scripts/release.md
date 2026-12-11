@@ -93,33 +93,113 @@ pusty `tv-agent/app/app/proguard-rules.pro`, **albo** usuń referencję
 
 ## 6. Signing (opcjonalny, później)
 
-Buildy są **unsigned**, dopóki nie dodasz sekretów. Kod w workflow jest już
-przygotowany (zakomentowane kroki) — wystarczy odkomentować i dodać sekrety
-w Settings → Secrets and variables → Actions:
+Buildy są **unsigned**, dopóki nie dodasz sekretów. Kroki podpisywania są w
+`.github/workflows/release.yml` jako **zakomentowane** bloki: `Detect Windows
+signing secret` + `Sign Windows binaries (optional)` oraz `Detect Android
+signing secret` + `Sign APK (optional)`. Odkomentuj **obie** pary bloków dla
+danej platformy, dodaj sekrety w Settings → Secrets and variables → Actions.
+Bez sekretu detect ustawia `has=false` i krok podpisu jest pomijany (no-op).
 
-**Windows Authenticode:**
+Zakres podpisu: `pc.exe` + `bundle/msi/*.msi` + `bundle/nsis/*-setup.exe`
+(Windows) oraz `app-release.apk` (Android). `.aab` nie jest podpisywany
+w workflow (Play Store podpisuje sam; osobny task `bundleRelease` nadal nie
+istnieje — patrz 4).
 
-| Sekret | Zawartość |
-|--------|-----------|
-| `WINDOWS_CERT_PFX_BASE64` | certyfikat `.pfx` zakodowany base64 |
-| `WINDOWS_CERT_PASSWORD` | hasło do PFX |
+### 6a. Windows Authenticode
 
-```sh
-base64 -w0 cert.pfx   # Linux; na Windows: [Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))
+Sekrety: `WINDOWS_CERT_PFX_BASE64` (PFX w base64) i `WINDOWS_CERT_PASSWORD`.
+
+**Certyfikat self-signed (tylko testy).** Najprościej przez PowerShell
+(Windows 10/11):
+
+```powershell
+# (a) certyfikat code signing, 3 lata, w magazynie użytkownika
+$cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=TvLatch (self-signed)" `
+  -CertStoreLocation Cert:\CurrentUser\My -KeyAlgorithm RSA -KeyLength 2048 `
+  -HashAlgorithm SHA256 -NotAfter (Get-Date).AddYears(3)
+# (b) eksport do PFX (pyta o hasło)
+$pwd = Read-Host "Haslo PFX" -AsSecureString
+Export-PfxCertificate -Cert $cert -FilePath .\cert.pfx -Password $pwd
 ```
 
-Krok dekoduje PFX do `$RUNNER_TEMP` i podpisuje `.exe`, `.msi` i `-setup.exe`
-przez `signtool` (timestamp DigiCert). Bez sekretu krok się pomija.
+Alternatywa przez OpenSSL (jeśli zainstalowany):
 
-**Android APK:**
+```sh
+openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1095 \
+  -subj "/CN=TvLatch (self-signed)" -addext "keyUsage=digitalSignature" \
+  -addext "extendedKeyUsage=codeSigning"
+openssl pkcs12 -export -out cert.pfx -inkey key.pem -in cert.pem   # ustaw hasło
+```
 
-| Sekret | Zawartość |
-|--------|-----------|
-| `ANDROID_KEYSTORE_BASE64` | keystore `.jks` zakodowany base64 |
-| `ANDROID_KEYSTORE_PASSWORD` | hasło keystore |
-| `ANDROID_KEY_ALIAS` | alias klucza |
-| `ANDROID_KEY_PASSWORD` | hasło klucza |
+Usuń `key.pem` po eksporcie. Pliku `cert.pfx` **nie commituj** do repo.
 
-Krok dekoduje keystore i podpisuje APK przez `apksigner`. Bez sekretu krok
-się pomija (APK unsigned — instalacja tylko przez `adb install`, nie przez
-Play Store).
+**Kodowanie base64 do sekretu:**
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx")) | Set-Clipboard
+```
+
+```sh
+base64 -w0 cert.pfx                    # Linux
+base64 -i cert.pfx | tr -d '\n'        # macOS
+```
+
+Wklej wynik jako sekret `WINDOWS_CERT_PFX_BASE64`, hasło jako `WINDOWS_CERT_PASSWORD`.
+
+**Weryfikacja podpisu po buildzie** (na pobranych artefaktach):
+
+```powershell
+Get-AuthenticodeSignature .\pc.exe | Format-List Path, Status, SignerCertificate
+Get-AuthenticodeSignature .\TvLatch_0.2.0_x64-setup.exe   # nazwa wg faktycznego bundla
+Get-AuthenticodeSignature .\*.msi
+```
+
+Status `Valid` = podpis OK. `NotSigned` = brak podpisu (sekret pusty albo
+krok pominięty). `NotTrusted` / `UnknownError` przy self-signed = podpis jest,
+ale łańcuch nie jest zaufany — spodziewane. `HashMismatch` = plik zmieniony po
+podpisaniu. Dodatkowo: `signtool verify /pa /v <plik>`.
+
+Uwaga: `pc.exe` wbudowany w MSI/NSIS jest kopiowany podczas `tauri build`.
+Zanim włączysz podpis w produkcji, sprawdź na realnym runie, czy wewnątrz
+instalatora jest podpisany `pc.exe` (patrz komentarz KNOWN LIMITATION w yml).
+
+### 6b. Android APK
+
+Sekrety: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+
+**Generowanie keystore** (JDK 17, `keytool` pyta o hasła i dane):
+
+```sh
+keytool -genkeypair -v -keystore tvlatch-release.jks -alias tvlatch \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Alias wpisz jako `ANDROID_KEY_ALIAS`. **Zachowaj keystore i hasła** — bez nich
+nie wypuścisz aktualizacji, która nadpisze instalację.
+
+**Kodowanie base64:** jak w 6a (`base64 -w0 tvlatch-release.jks` albo
+`[Convert]::ToBase64String([IO.File]::ReadAllBytes("tvlatch-release.jks"))`).
+
+**Weryfikacja podpisu** (ścieżka `apksigner` na runnerze:
+`$ANDROID_HOME/build-tools/34.0.0/apksigner`; lokalnie na Windows:
+`%ANDROID_HOME%\build-tools\34.0.0\apksigner.bat`):
+
+```sh
+apksigner verify --print-certs app-release.apk
+```
+
+Oczekiwane: `Verified using v2 scheme (APK Signature Scheme v2): true` oraz
+DN certyfikatu z keystore. Dodatkowo `adb install app-release.apk` na TV.
+
+### 6c. Przypomnienie: SmartScreen
+
+Unsigned (i self-signed) build na Windows daje ostrzeżenie SmartScreen
+„Windows chronił ten komputer”. **To normalne** do czasu certyfikatu z
+zaufanego CA (OV/EV). Self-signed nie usuwa ostrzeżenia u innych użytkowników.
+EV daje reputację od razu; OV buduje ją z czasem.
+
+### 6d. Higiena sekretów
+
+Nie wpisuj haseł ani wartości base64 do plików, logów, commitów ani issue.
+Pliki `*.pfx`, `*.jks`, `key.pem` trzymaj poza repo.

@@ -227,3 +227,18 @@ Ograniczenia / do sprawdzenia w CI:
 - `striga` CLI (`dev`, `lint:contract`) nadal leci z `E:\striga` — tylko build nie zależy już od prywatnego checkoutu.
 
 Weryfikacja lokalna: patrz wyniki w raporcie sesji 11 (cargo fmt/clippy/test, npm build w `web/` i `pc/ui/`, cargo check w `pc/ui/src-tauri/`).
+
+## Etap 9e: weryfikacja draftu v0.2.0 + signing prep (2026-12-11, sesja 12)
+
+Stan wejściowy: `gh release view v0.2.0` → `draft=true`, 4 artefakty; `git log` → `4e9994f` (pin tauri 2.12.7) na wierzchu. Zgodne z oczekiwaniami.
+
+Zrobione:
+- **Weryfikacja draftu (lokalna, bez publikacji)**: pobrano 4 assety do katalogu tymczasowego poza repo, SHA-256 wszystkich zgodne z digestami z API (`app-release-unsigned.apk` 22 077 468 B, `pc.exe` 11 494 400 B, `-setup.exe` 2 641 474 B, `.msi` 3 932 160 B). Wszystkie unsigned (Authenticode NotSigned, `jarsigner -verify`: "jar is unsigned") — SmartScreen przy instalacji = normalne. Smoke-test `pc.exe`: proces startuje, okno "TvLatch PC", brak crashu. Draft nadal DRAFT — publikacja tylko za zgodą użytkownika.
+- **Signing prep (bez sekretów, nic nie aktywowane)**: poprawiono zakomentowane kroki w `release.yml` — Windows: wykrywanie sekretu `WINDOWS_CERT_PFX_BASE64` + krok `Sign Windows binaries` (warunek `has == 'true'`, auto-wykrywanie najnowszego signtool, podpis `target/release/*.exe` + `bundle/msi/*.msi` + `bundle/nsis/*-setup.exe`, weryfikacja `Get-AuthenticodeSignature`); Android: wykrywanie `ANDROID_KEYSTORE_BASE64` + krok `Sign APK` (zipalign, `apksigner sign` z `--ks-pass env:...`, `verify --print-certs`, upload globem `*.apk` łapie podpisany plik). Usunięto błędne warianty komentarzy. `scripts/release.md` sekcja 6 przepisana: generowanie PFX/keystore (keytool, Export-PfxCertificate, OpenSSL), kodowanie base64, weryfikacja podpisu, SmartScreen, higiena sekretów.
+- **Porządek**: cofnięto uboczne regeneraty `pc/ui/src-tauri/gen/schemas/*` (artefakt `cargo check`, nie część zadania).
+
+Weryfikacja: składnia YAML tylko inspekcją wcięć (Python niedostępny w środowisku agenta) — zalecany `actionlint` lub `workflow_dispatch` z `draft=true`. Pełna weryfikacja signing dopiero na realnym runie po dodaniu sekretów.
+
+Znane ograniczenie (udokumentowane w yml i runbooku): `pc.exe` jest wbudowywany w MSI/NSIS podczas `tauri build`, więc podpisanie exe po bundlu zostawia niepodpisany exe w instalatorach. Przed produkcją: build `--no-bundle` → podpis → bundle, albo `bundle.windows.signCommand`.
+
+Do kolejnej sesji: (1) test użytkownika na czystym Windows (setup.exe + .msi, SmartScreen, pierwsze uruchomienie) i `adb install` APK na TV/emulatorze, potem — TYLKO za zgodą — `gh release edit v0.2.0 --draft=false`; (2) Updater Tauri (szkielet `plugins:updater` + `TAURI_SIGNING_PRIVATE_KEY`, artefakty `.sig`/`latest.json`) — wymaga sekretu klucza; (3) duże tematy poza zakresem: hardening tokena PairedTv / Device Admin / PIN, Tailscale, heurystyki Netflix, zmiana identifiera.

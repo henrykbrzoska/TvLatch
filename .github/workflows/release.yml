@@ -114,21 +114,47 @@ jobs:
         # Tauri 2 CLI via npm script ("tauri": "tauri" in package.json)
         run: npm run tauri build
 
-      # OPTIONAL Authenticode signing (unsigned build by default):
-      # if WINDOWS_CERT_PFX_BASE64 (+ WINDOWS_CERT_PASSWORD) secrets exist,
-      # decode the PFX and sign target/release/*.exe + bundle MSIs with signtool
-      # BEFORE uploading artifacts. See scripts/release.md.
+      # OPTIONAL Authenticode signing (unsigned build by default).
+      # Runs only when the WINDOWS_CERT_PFX_BASE64 secret exists; without it the
+      # detect step reports has=false and the sign step is skipped (no-op).
+      # Procedure: scripts/release.md, section 6a.
+      #
+      # KNOWN LIMITATION: pc.exe is embedded into the MSI/NSIS installers during
+      # `tauri build`. Signing the exe AFTER the bundle leaves an unsigned pc.exe
+      # inside the installers. Fix before enabling in production: sign pc.exe
+      # first (build with --no-bundle, sign, then bundle), or set
+      # bundle.windows.signCommand in tauri.conf.json. Verify on a real run.
+      #
+      # - name: Detect Windows signing secret
+      #   id: wsign
+      #   env:
+      #     WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+      #   shell: bash
+      #   run: |
+      #     if [ -n "$WINDOWS_CERT_PFX_BASE64" ]; then echo "has=true" >> "$GITHUB_OUTPUT"; else echo "has=false" >> "$GITHUB_OUTPUT"; fi
+      #
       # - name: Sign Windows binaries (optional)
-      #   if: env.WINDOWS_CERT_PFX_BASE64 != ''
+      #   if: steps.wsign.outputs.has == 'true'
       #   env:
       #     WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
       #     WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
       #   shell: pwsh
       #   run: |
-      #     [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\cert.pfx", [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
-      #     $signtool = "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.0.22621.0\x64\signtool.exe"
-      #     Get-ChildItem pc/ui/src-tauri/target/release/*.exe, pc/ui/src-tauri/target/release/bundle/msi/*.msi, pc/ui/src-tauri/target/release/bundle/nsis/*.exe |
-      #       ForEach-Object { & $signtool sign /f "$env:RUNNER_TEMP\cert.pfx" /p "$env:WINDOWS_CERT_PASSWORD" /tr http://timestamp.digicert.com /td sha256 /fd sha256 $_.FullName }
+      #     $pfx = Join-Path $env:RUNNER_TEMP "cert.pfx"
+      #     [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+      #     # Newest installed signtool (hardcoded SDK version may be absent on the runner)
+      #     $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+      #       Sort-Object FullName | Select-Object -Last 1 -ExpandProperty FullName
+      #     $files = @()
+      #     $files += Get-ChildItem pc/ui/src-tauri/target/release/*.exe
+      #     $files += Get-ChildItem pc/ui/src-tauri/target/release/bundle/msi/*.msi
+      #     $files += Get-ChildItem pc/ui/src-tauri/target/release/bundle/nsis/*-setup.exe
+      #     foreach ($f in $files) {
+      #       & $signtool sign /f $pfx /p $env:WINDOWS_CERT_PASSWORD /tr http://timestamp.digicert.com /td sha256 /fd sha256 $f.FullName
+      #       if ($LASTEXITCODE -ne 0) { throw "signtool failed for $($f.Name)" }
+      #     }
+      #     Remove-Item $pfx -Force
+      #     $files | ForEach-Object { Get-AuthenticodeSignature $_.FullName | Format-List Path, Status }
 
       - name: Upload PC artifacts
         uses: actions/upload-artifact@v5
@@ -175,25 +201,41 @@ jobs:
         working-directory: tv-agent/app
         run: ./gradlew assembleRelease
 
-      # OPTIONAL APK signing (unsigned build by default):
-      # if ANDROID_KEYSTORE_BASE64 (+ ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
-      # ANDROID_KEY_PASSWORD) secrets exist, decode the keystore and sign with
-      # apksigner BEFORE uploading artifacts. See scripts/release.md.
+      # OPTIONAL APK signing (unsigned build by default).
+      # Runs only when the ANDROID_KEYSTORE_BASE64 secret exists; otherwise the
+      # detect step reports has=false and the sign step is skipped (no-op).
+      # Procedure: scripts/release.md, section 6b.
+      # apksigner is not on PATH on ubuntu-latest; it is taken from the
+      # build-tools/34.0.0 directory installed in the SDK step above.
+      #
+      # - name: Detect Android signing secret
+      #   id: asign
+      #   env:
+      #     ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      #   run: |
+      #     if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then echo "has=true" >> "$GITHUB_OUTPUT"; else echo "has=false" >> "$GITHUB_OUTPUT"; fi
+      #
       # - name: Sign APK (optional)
-      #   if: env.ANDROID_KEYSTORE_BASE64 != ''
+      #   if: steps.asign.outputs.has == 'true'
       #   env:
       #     ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       #     ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       #     ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       #     ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       #   run: |
-      #     echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
+      #     BT="$ANDROID_HOME/build-tools/34.0.0"
+      #     KS="$RUNNER_TEMP/release.keystore"
+      #     echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KS"
       #     APK=$(find tv-agent/app/app/build/outputs/apk/release -name '*.apk' | head -1)
-      #     apksigner sign --ks /tmp/release.keystore \
-      #       --ks-pass:env ANDROID_KEYSTORE_PASSWORD \
-      #       --key-pass:env ANDROID_KEY_PASSWORD \
-      #       --ks-key-alias "$ANDROID_KEY_ALIAS" --out "$APK-signed.apk" "$APK"
-      #     mv "$APK-signed.apk" "$APK"
+      #     "$BT/zipalign" -f -p 4 "$APK" "$RUNNER_TEMP/aligned.apk"
+      #     "$BT/apksigner" sign --ks "$KS" \
+      #       --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+      #       --key-pass env:ANDROID_KEY_PASSWORD \
+      #       --ks-key-alias "$ANDROID_KEY_ALIAS" \
+      #       --out "$RUNNER_TEMP/app-release.apk" "$RUNNER_TEMP/aligned.apk"
+      #     "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/app-release.apk"
+      #     rm -f "$KS" "$APK"
+      #     mv "$RUNNER_TEMP/app-release.apk" "$(dirname "$APK")/app-release.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v5
