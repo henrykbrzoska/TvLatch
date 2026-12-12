@@ -253,11 +253,55 @@ jobs:
           path: tv-agent/app/app/build/outputs/bundle/release/*.aab
           if-no-files-found: warn
 
+  build-phone:
+    needs: preflight
+    if: needs.preflight.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build release APK
+        working-directory: mobile
+        run: flutter build apk --release
+
+      # Distinct name so the phone APK does not sit next to the TV APK as
+      # another app-release*.apk when artifacts are merged into dist/.
+      - name: Rename phone APK
+        run: |
+          SRC=mobile/build/app/outputs/flutter-apk/app-release.apk
+          test -f "$SRC"
+          mv "$SRC" "mobile/build/app/outputs/flutter-apk/tvlatch-phone-${{ needs.preflight.outputs.version }}.apk"
+
+      - name: Upload phone APK artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: phone-apk
+          path: mobile/build/app/outputs/flutter-apk/tvlatch-phone-*.apk
+          if-no-files-found: error
+
   release:
-    needs: [preflight, build-pc, build-apk]
-    # Require green build-pc AND build-apk for the draft (striga is vendored,
+    needs: [preflight, build-pc, build-apk, build-phone]
+    # Require green PC, TV and phone builds for the draft (striga is vendored,
     # so build-pc must succeed on runners).
-    if: ${{ needs.preflight.outputs.skip != 'true' && needs.build-pc.result == 'success' && needs.build-apk.result == 'success' }}
+    if: ${{ needs.preflight.outputs.skip != 'true' && needs.build-pc.result == 'success' && needs.build-apk.result == 'success' && needs.build-phone.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
