@@ -351,7 +351,12 @@ class _StatusScreenState extends ConsumerState<StatusScreen> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(_captureText(l10n, cap)),
+                          Expanded(
+                            child: Text(
+                              _captureText(l10n, cap),
+                              softWrap: true,
+                            ),
+                          ),
                         ],
                       );
                     },

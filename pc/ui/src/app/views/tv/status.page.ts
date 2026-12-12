@@ -250,6 +250,10 @@ export class StatusPage implements OnInit {
     void this.run(() => this.tv.lockNow(minutes));
   }
 
+  checkStatus(): void {
+    this.tv.refreshAll();
+  }
+
   unlock(): void {
     void this.run(() => this.tv.unlock());
   }

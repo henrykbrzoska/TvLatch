@@ -1,3 +1,4 @@
+import type { Dict } from './en';
 export const zh: Dict = {
   'app.title': 'TvLatch PC',
   'nav.status': '状态',

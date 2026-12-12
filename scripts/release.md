@@ -45,7 +45,7 @@ Actions → `release` → Run workflow:
 
 ## 4. What the workflow builds
 
-- `preflight` (ubuntu) — checks the 4 versions against the tag; outputs
+- `preflight` (ubuntu) — checks the 5 versions against the tag; outputs
   `sha/tag/version/draft/skip`.
 - `build-pc` (windows-latest) — `npm ci` in `pc/ui` (Striga is vendored in
   `vendor/striga/`, so the `file:` dependencies resolve inside the repo), then

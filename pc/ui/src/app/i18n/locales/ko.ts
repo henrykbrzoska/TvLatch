@@ -1,3 +1,4 @@
+import type { Dict } from './en';
 export const ko: Dict = {
   'app.title': 'TvLatch PC',
   'nav.status': '상태',

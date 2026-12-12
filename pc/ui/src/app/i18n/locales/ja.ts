@@ -1,3 +1,4 @@
+import type { Dict } from './en';
 export const ja: Dict = {
   'app.title': 'TvLatch PC',
   'nav.status': 'ステータス',

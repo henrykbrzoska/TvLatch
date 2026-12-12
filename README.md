@@ -5,7 +5,7 @@ TvLatch adds parental controls to Android TV, managed from a phone and a PC.
 agent running on the TV. The phone and PC apps are just clients of its API, so the
 PC can be off — a phone on the home Wi-Fi changes a rule and the TV enforces it.
 
-Latest release tag: https://github.com/henrykbrzoska/TvLatch/releases/tag/v0.3.0
+Latest release tag: https://github.com/henrykbrzoska/TvLatch/releases/tag/v0.3.1
 
 ## Architecture
 

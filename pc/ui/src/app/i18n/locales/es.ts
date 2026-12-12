@@ -1,3 +1,4 @@
+import type { Dict } from './en';
 export const es: Dict = {
   'app.title': 'TvLatch PC',
   'nav.status': 'Estado',
