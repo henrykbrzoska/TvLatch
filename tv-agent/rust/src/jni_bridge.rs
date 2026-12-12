@@ -855,8 +855,19 @@ mod tests {
         let soon = Utc::now() + Duration::minutes(5);
         db::create_pairing(&conn, "111111", "tok-tv", soon).unwrap();
         db::create_pairing(&conn, "222222", "tok-app", soon).unwrap();
-        db::create_pairing(&conn, "333333", "tok-old", Utc::now() - Duration::minutes(1)).unwrap();
-        db::set_global(&conn, LOCK_KEY, &db::rfc3339(Utc::now() + Duration::hours(1))).unwrap();
+        db::create_pairing(
+            &conn,
+            "333333",
+            "tok-old",
+            Utc::now() - Duration::minutes(1),
+        )
+        .unwrap();
+        db::set_global(
+            &conn,
+            LOCK_KEY,
+            &db::rfc3339(Utc::now() + Duration::hours(1)),
+        )
+        .unwrap();
         db::upsert_rule(
             &conn,
             &AppPolicy {
@@ -880,16 +891,30 @@ mod tests {
         assert!(unlock_with_code(&conn, "111111", "", "tv").is_err());
 
         let now = Utc::now();
-        assert_eq!(eval_in(&conn, "com.game", now).unwrap()["reason"], "blocked");
+        assert_eq!(
+            eval_in(&conn, "com.game", now).unwrap()["reason"],
+            "blocked"
+        );
         let app = unlock_with_code(&conn, "222222", "com.game", "app").unwrap();
         assert_eq!(app["package"], "com.game");
         let allowed = eval_in(&conn, "com.game", Utc::now()).unwrap();
         assert_eq!(allowed["allowed"], true);
         assert_eq!(allowed["reason"], "bypass");
         // A package with no rule stays allowed. A whole-TV lock still wins over a bypass.
-        assert_eq!(eval_in(&conn, "com.other", Utc::now()).unwrap()["reason"], "no-policy");
-        db::set_global(&conn, LOCK_KEY, &db::rfc3339(Utc::now() + Duration::hours(1))).unwrap();
-        assert_eq!(eval_in(&conn, "com.game", Utc::now()).unwrap()["reason"], "global-lock");
+        assert_eq!(
+            eval_in(&conn, "com.other", Utc::now()).unwrap()["reason"],
+            "no-policy"
+        );
+        db::set_global(
+            &conn,
+            LOCK_KEY,
+            &db::rfc3339(Utc::now() + Duration::hours(1)),
+        )
+        .unwrap();
+        assert_eq!(
+            eval_in(&conn, "com.game", Utc::now()).unwrap()["reason"],
+            "global-lock"
+        );
     }
 
     #[test]
