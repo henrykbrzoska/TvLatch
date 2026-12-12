@@ -5,6 +5,7 @@ import { APP_CLIENT, appClient } from './core/client';
 import { PairedTvStore } from './views/paired-tv/paired-tv.store';
 import { TvApiService } from './core/tv-api.service';
 import { appRoutes } from './views/routes';
+import { I18nService } from './i18n/i18n.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -17,5 +18,6 @@ export const appConfig: ApplicationConfig = {
     { provide: APP_CLIENT, useFactory: appClient },
     PairedTvStore,
     TvApiService,
+    I18nService,
   ],
 };

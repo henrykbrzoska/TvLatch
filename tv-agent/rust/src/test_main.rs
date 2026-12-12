@@ -1,6 +1,6 @@
-//! Testowy bin na PC (etapy 1–4): ten sam `router()` co pójdzie do .so na TV.
-//! Angular łączy się tu zanim jest emulator. Baza: `tvlatch-test.db` w katalogu roboczym.
-//! Statyki: `TVLATCH_WEB_DIR` albo domyślnie `web/dist` (względem katalogu roboczego).
+//! PC test binary: the same `router()` that ships in the TV .so.
+//! Clients can connect here without a TV/emulator. Database: `tvlatch-test.db` in the working dir.
+//! Static files: `TVLATCH_WEB_DIR` or `web/dist` by default (relative to the working dir).
 
 use std::path::PathBuf;
 
@@ -10,7 +10,7 @@ const DB_PATH: &str = "tvlatch-test.db";
 
 #[tokio::main]
 async fn main() {
-    db::init_db(DB_PATH).expect("nie udało się otworzyć bazy SQLite");
+    db::init_db(DB_PATH).expect("failed to open the SQLite database");
 
     let web_dir = std::env::var("TVLATCH_WEB_DIR")
         .map(PathBuf::from)

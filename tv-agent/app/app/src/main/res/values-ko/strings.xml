@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">TvLatch Guard는 포그라운드 앱을 감시하고 규칙에 따라 차단합니다.</string>
+    <string name="main_pairing_qr_desc">페어링 QR 코드</string>
+    <string name="main_start_guard">GuardService 시작</string>
+    <string name="main_show_pairing_code">페어링 코드 표시</string>
+    <string name="main_refresh_status_rules">상태 / 규칙 새로고침</string>
+    <string name="main_enable_preview">화면 미리보기 사용</string>
+    <string name="main_guard_starting">GuardService: 시작 중…</string>
+    <string name="main_error">오류: %1$s</string>
+    <string name="main_pairing_code">페어링 코드: %1$s</string>
+    <string name="main_pairing_code_no_lan">페어링 코드: %1$s (LAN 주소 없음 — QR 사용 불가)</string>
+    <string name="main_native_missing">네이티브 라이브러리(.so) 없음</string>
+    <string name="main_status">상태: %1$s</string>
+    <string name="main_rules">규칙:\n%1$s</string>
+    <string name="lock_title">TvLatch에 의해 차단됨</string>
+    <string name="lock_package">패키지: %1$s</string>
+    <string name="lock_back_to_launcher">런처로 돌아가기</string>
+    <string name="a11y_blocked_toast">TvLatch에 의해 차단됨: %1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard 활성</string>
+    <string name="capture_channel_name">TvLatch 미리보기</string>
+    <string name="capture_notif_title">TvLatch 화면 미리보기</string>
+    <string name="capture_notif_waiting">미리보기 동의 대기 중</string>
+    <string name="capture_notif_active">화면 미리보기 활성</string>
+    <string name="consent_off">화면 미리보기가 꺼져 있습니다</string>
+    <string name="consent_enable">미리보기 사용</string>
+    <string name="consent_denied">화면 캡처 권한이 거부되었습니다</string>
+    <string name="consent_active">화면 미리보기 활성 (이 세션 동의됨)</string>
+    <string name="lock_enter_code_hint">TvLatch 화면의 페어링 코드를 입력하세요</string>
+    <string name="lock_pairing_code_hint">페어링 코드</string>
+    <string name="lock_unlock_tv">TV 잠금 해제</string>
+    <string name="lock_unlock_app">이 앱 잠금 해제</string>
+    <string name="lock_no_app">이 차단에는 잠금 해제할 앱이 없습니다. TV 잠금 해제를 사용하세요.</string>
+    <string name="lock_starting">TvLatch가 아직 시작 중입니다. 다시 시도하세요.</string>
+    <string name="lock_check_failed">코드를 확인할 수 없습니다. 다시 시도하세요.</string>
+    <string name="lock_bad_code">6자리 페어링 코드를 입력하세요.</string>
+    <string name="lock_unknown_code">유효하지 않은 페어링 코드입니다.</string>
+    <string name="lock_used_expired">이미 사용되었거나 만료된 코드입니다.</string>
+    <string name="lock_unlock_failed">잠금을 해제할 수 없습니다 (%1$s).</string>
+</resources>

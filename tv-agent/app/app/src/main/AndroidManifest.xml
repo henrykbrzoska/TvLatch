@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Screen preview (MediaProjection). Android 14+ requires the mediaProjection service type. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!--
         WRITE_SECURE_SETTINGS is a signature|privileged-level permission. It is NOT granted
@@ -52,6 +54,21 @@
             android:name=".GuardService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Screen preview (MediaProjection). On Android 14+ capture consent is one-time
+             per session: after a reboot it must be granted again in ProjectionConsentActivity.
+             Optional, for testing on a TV (unverified on device):
+             adb shell appops set com.tvlatch.guard PROJECT_MEDIA allow -->
+        <service
+            android:name=".CaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <activity
+            android:name=".ProjectionConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.TvLatch.Leanback" />
 
         <service
             android:name=".GuardAccessibilityService"

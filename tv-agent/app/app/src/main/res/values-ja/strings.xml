@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">TvLatch Guard はフォアグラウンドのアプリを監視し、ルールに従ってブロックします。</string>
+    <string name="main_pairing_qr_desc">ペアリング用 QR コード</string>
+    <string name="main_start_guard">GuardService を開始</string>
+    <string name="main_show_pairing_code">ペアリングコードを表示</string>
+    <string name="main_refresh_status_rules">ステータス / ルールを更新</string>
+    <string name="main_enable_preview">画面プレビューを有効化</string>
+    <string name="main_guard_starting">GuardService: 起動中…</string>
+    <string name="main_error">エラー: %1$s</string>
+    <string name="main_pairing_code">ペアリングコード: %1$s</string>
+    <string name="main_pairing_code_no_lan">ペアリングコード: %1$s (LAN アドレスなし — QR 利用不可)</string>
+    <string name="main_native_missing">ネイティブライブラリ (.so) がありません</string>
+    <string name="main_status">ステータス: %1$s</string>
+    <string name="main_rules">ルール:\n%1$s</string>
+    <string name="lock_title">TvLatch によりブロックされました</string>
+    <string name="lock_package">パッケージ: %1$s</string>
+    <string name="lock_back_to_launcher">ランチャーに戻る</string>
+    <string name="a11y_blocked_toast">TvLatch によりブロックされました: %1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard 有効</string>
+    <string name="capture_channel_name">TvLatch プレビュー</string>
+    <string name="capture_notif_title">TvLatch 画面プレビュー</string>
+    <string name="capture_notif_waiting">プレビューの同意を待っています</string>
+    <string name="capture_notif_active">画面プレビュー有効</string>
+    <string name="consent_off">画面プレビューはオフです</string>
+    <string name="consent_enable">プレビューを有効化</string>
+    <string name="consent_denied">画面キャプチャの許可が拒否されました</string>
+    <string name="consent_active">画面プレビュー有効 (このセッションの同意済み)</string>
+    <string name="lock_enter_code_hint">TvLatch 画面のペアリングコードを入力してください</string>
+    <string name="lock_pairing_code_hint">ペアリングコード</string>
+    <string name="lock_unlock_tv">テレビのロックを解除</string>
+    <string name="lock_unlock_app">このアプリのロックを解除</string>
+    <string name="lock_no_app">このブロックには解除するアプリがありません。「テレビのロックを解除」を使用してください。</string>
+    <string name="lock_starting">TvLatch はまだ起動中です。再試行してください。</string>
+    <string name="lock_check_failed">コードを確認できませんでした。再試行してください。</string>
+    <string name="lock_bad_code">6 桁のペアリングコードを入力してください。</string>
+    <string name="lock_unknown_code">そのペアリングコードは無効です。</string>
+    <string name="lock_used_expired">そのコードは使用済みか期限切れです。</string>
+    <string name="lock_unlock_failed">ロックを解除できませんでした (%1$s)。</string>
+</resources>

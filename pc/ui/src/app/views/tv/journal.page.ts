@@ -1,34 +1,38 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TvApiService } from '../../core/tv-api.service';
+import { I18nService, Tpipe } from '../../i18n/i18n.service';
+import type { TranslationKey } from '../../i18n/locales/en';
 
 /**
- * Dziennik zdarzeń z TV (GET /api/events, gdy agent wystawia).
- * Wpis to {ts, package, verdict, reason} (EventRow z db.rs).
+ * TV event log (GET /api/events, when the agent serves it).
+ * An entry is {ts, package, verdict, reason} (EventRow from db.rs).
+ * verdict/reason are API values — mapped to translated text, unknown shown as-is.
  */
 @Component({
   selector: 'journal-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Tpipe],
   template: `
-    <h2>Dziennik</h2>
+    <h2>{{ 'journal.title' | t }}</h2>
     @if (!tv.isPaired()) {
-      <p class="warn">Najpierw <a href="/pair">sparuj urządzenie</a>.</p>
+      <p class="warn"><a href="/pair">{{ 'common.pairFirst' | t }}</a></p>
     }
-    <p><button type="button" (click)="tv.events.reload()">Odśwież</button></p>
+    <p><button type="button" (click)="tv.events.reload()">{{ 'common.refresh' | t }}</button></p>
     @if (tv.events.isLoading()) {
-      <p>Ładowanie dziennika…</p>
+      <p>{{ 'journal.loading' | t }}</p>
     } @else if (tv.events.error()) {
-      <p class="error">Błąd dziennika: {{ eventsError() }}</p>
+      <p class="error">{{ 'journal.error' | t: { message: eventsError() } }}</p>
     } @else {
       <ul>
         @for (ev of tv.events.value() ?? []; track $index) {
           <li>
-            <time>{{ ev.ts }}</time>
-            <strong>{{ ev.verdict }}</strong>
+            <time>{{ i18n.formatDateTime(ev.ts) }}</time>
+            <strong>{{ verdictLabel(ev.verdict) }}</strong>
             <code>{{ ev.package }}</code>
-            <span>{{ ev.reason }}</span>
+            <span>{{ reasonLabel(ev.reason) }}</span>
           </li>
         } @empty {
-          <li>Brak wpisów.</li>
+          <li>{{ 'journal.empty' | t }}</li>
         }
       </ul>
     }
@@ -45,9 +49,24 @@ import { TvApiService } from '../../core/tv-api.service';
 })
 export class JournalPage {
   readonly tv = inject(TvApiService);
+  protected readonly i18n = inject(I18nService);
 
   eventsError(): string {
     const e = this.tv.events.error();
     return e instanceof Error ? e.message : String(e);
+  }
+
+  /** API verdict mapped to translated text; unknown values shown as-is. */
+  verdictLabel(verdict: string): string {
+    const key = `api.verdict.${verdict}` as TranslationKey;
+    const mapped = this.i18n.t(key);
+    return mapped === key ? verdict : mapped;
+  }
+
+  /** API reason mapped to translated text; unknown values shown as-is. */
+  reasonLabel(reason: string): string {
+    const key = `api.reason.${reason}` as TranslationKey;
+    const mapped = this.i18n.t(key);
+    return mapped === key ? reason : mapped;
   }
 }

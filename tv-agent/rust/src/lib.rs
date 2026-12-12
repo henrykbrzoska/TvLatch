@@ -1,6 +1,6 @@
-// tvlatch-agent: ten sam kod API co pójdzie do .so na TV.
-// JNI wejdzie w etapie 3 (cargo-ndk + cienki Kotlin); lib eksponuje router
-// żeby bin testowy na PC i przyszły kod JNI używały tego samego API.
+// tvlatch-agent: the same API code that ships in the TV .so.
+// The lib exposes the router so the PC test binary and the JNI bridge
+// share exactly the same API.
 pub mod api;
 pub mod auth;
 pub mod db;

@@ -1,5 +1,72 @@
-/* See https://angular.dev/tools/cli/templates/styles.css */
-html, body { margin: 0; padding: 0; }
-body { font-family: system-ui, sans-serif; background: #fff; color: #111; }
-button { cursor: pointer; }
-input, select { padding: 0.35rem 0.5rem; }
+/* Material 3 theme (azure-blue, dark) + leanback accents for TV. */
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: dark;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$orange-palette,
+        theme-type: dark,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  /* CJK + Devanagari fallback after the Latin stack (Noto fonts on Android/TV). */
+  font-family:
+    Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif,
+    'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans SC', 'Noto Sans TC',
+    'Noto Sans JP', 'Noto Sans KR', 'Noto Sans Thai',
+    sans-serif;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+}
+
+code {
+  font-size: 0.85em;
+  word-break: break-all;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+pre {
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+a {
+  color: var(--mat-sys-primary);
+}
+
+/* TV preview status dot */
+.dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--mat-sys-outline);
+  display: inline-block;
+}
+.dot.ok {
+  background: #2da44e;
+}
+.dot.wait {
+  background: #d4a017;
+}
+.dot.no {
+  background: #cf222e;
+}

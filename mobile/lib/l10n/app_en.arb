@@ -1,0 +1,234 @@
+{
+  "@@locale": "en",
+  "navStatus": "Status",
+  "navApps": "Apps",
+  "navSchedules": "Schedules",
+  "navLog": "Log",
+  "navSettings": "Settings",
+  "pairingTitle": "Pairing",
+  "commonSave": "Save",
+  "commonRetry": "Retry",
+  "commonRefresh": "Refresh",
+  "commonUse": "Use",
+  "commonUnpair": "Unpair",
+  "commonDelete": "Delete",
+  "commonOk": "OK",
+  "commonAdd": "Add",
+  "commonError": "Error: {message}",
+  "@commonError": {
+    "placeholders": {
+      "message": {}
+    }
+  },
+  "commonPairFirst": "Pair the device first (Settings → Pairing).",
+  "commonPaired": "Paired",
+  "commonNotPaired": "Not paired",
+  "commonCurrentAddress": "Current TV address: {address}",
+  "@commonCurrentAddress": {
+    "placeholders": {
+      "address": {}
+    }
+  },
+  "commonTvAddress": "TV address",
+  "commonTvAddressField": "TV address (http://…:4317)",
+  "commonEnterTvAddress": "Enter the TV address",
+  "commonAddressSaved": "TV address saved",
+  "commonLanguage": "Language",
+  "commonSessionExpiredTitle": "Session expired",
+  "commonSessionExpiredBody": "Your session has expired — pair again.",
+  "commonScanQr": "Scan QR",
+  "dayMon": "Mo",
+  "dayTue": "Tu",
+  "dayWed": "We",
+  "dayThu": "Th",
+  "dayFri": "Fr",
+  "daySat": "Sa",
+  "daySun": "Su",
+  "errNetwork": "Cannot reach the TV. Check the TV address and the Wi-Fi network.",
+  "errTimeout": "The TV did not respond in time. Try again.",
+  "errBadResponse": "The TV sent an unexpected answer.",
+  "errUnauthorized": "Not authorized. Pair the device again.",
+  "errHttpStatus": "The TV returned an error (HTTP {code}).",
+  "@errHttpStatus": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "errInvalidCode": "Invalid code. Check the digits on the TV screen.",
+  "errCodeUsed": "This code was already used or has expired. A code works only once and for 5 minutes. Press pairing on the TV to get a new code and QR, then try again.",
+  "errEnterCode": "Enter the code",
+  "errScanFailed": "Scan failed. Check the Wi-Fi connection and try again.",
+  "errInvalidQr": "This QR code is not from TvLatch. Scan the code shown on the TV.",
+  "errEnterPackage": "Enter a package",
+  "errNoActiveApp": "No active app on the TV.",
+  "errInvalidRange": "Invalid time range. Use HH:MM and an end time later than the start.",
+  "pairCodeTitle": "Pairing code",
+  "pairCodeHint": "Enter the 6-digit code shown on the TV screen.",
+  "pairShowCode": "Show code (test API)",
+  "pairGenerating": "Generating…",
+  "pairCodeFromTv": "Code from TV: {code}",
+  "@pairCodeFromTv": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "pairButton": "Pair",
+  "pairFindTv": "Find the TV",
+  "pairSearchNetwork": "Search the network",
+  "pairScanning": "Scanning…",
+  "pairScanProgress": "Checked {percent} %",
+  "@pairScanProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "pairFoundSubtitle": "{ip}, ver {version}",
+  "@pairFoundSubtitle": {
+    "placeholders": {
+      "ip": {},
+      "version": {}
+    }
+  },
+  "pairFoundCount": "{count, plural, =0{No TV found on the network.} =1{1 TV found.} other{{count} TVs found.}}",
+  "@pairFoundCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pairNoToken": "Not paired yet — features that need the TV are turned off.",
+  "settingsTitle": "Settings",
+  "settingsRecentAddresses": "Recent addresses",
+  "settingsCurrentChip": "current",
+  "settingsConnection": "Connection",
+  "settingsTestConnection": "Test connection",
+  "settingsTesting": "Testing…",
+  "settingsConnected": "Connected (HTTP 200)",
+  "settingsConnectedWith": "Connected (HTTP 200): {details}",
+  "@settingsConnectedWith": {
+    "placeholders": {
+      "details": {}
+    }
+  },
+  "settingsSession": "Session",
+  "settingsAbout": "About",
+  "settingsAboutTagline": "TvLatch — remote for the TV",
+  "settingsAppVersion": "App version: {version}",
+  "@settingsAppVersion": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "statusHeader": "TV status",
+  "statusCard": "Status",
+  "statusLocked": "Locked",
+  "statusActiveApp": "Active app",
+  "statusSince": "Since",
+  "statusLockedUntil": "Locked until",
+  "statusHeartbeat": "Heartbeat",
+  "statusYes": "YES",
+  "statusNo": "no",
+  "statusNoData": "No status data.",
+  "statusNoLiveData": "No live data.",
+  "statusPreview": "TV preview",
+  "statusAutoPreview": "Auto (every {seconds} s)",
+  "@statusAutoPreview": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "statusRefreshPreview": "Refresh preview",
+  "statusRefreshedAt": "Refreshed: {time}",
+  "@statusRefreshedAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "statusShotNoConsent": "No consent for the TV preview — approve the preview with the remote.",
+  "statusShotWarmingUp": "Waiting for the first frame… the TV is warming up.",
+  "statusShotError": "No image. Check the connection to the TV.",
+  "statusShotNone": "No image.",
+  "captureActive": "Preview active",
+  "captureWarmingUp": "Waiting for a frame…",
+  "captureNoConsent": "No consent on the TV — approve the preview with the remote",
+  "captureUnknown": "State unknown",
+  "statusLive": "Live state",
+  "statusGuardUptime": "Guard uptime",
+  "statusGuardUptimeValue": "{seconds} s",
+  "@statusGuardUptimeValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "statusAccessibility": "Accessibility",
+  "statusNoDataShort": "no data",
+  "statusLockSection": "Lock the whole TV",
+  "statusLockedTitle": "TV is locked",
+  "statusStatusCheck": "Status check",
+  "statusMinutes": "Minutes",
+  "statusLockNow": "Lock now",
+  "statusGrantActive": "+15 min (active app)",
+  "statusUnlock": "Unlock",
+  "appsEmpty": "No apps. Add a rule with the form below.",
+  "appsAllow": "Allow",
+  "appsBlock": "Block",
+  "appsLimit": "Limit",
+  "appsNoRule": "No rule",
+  "appsPlus15": "+15 min",
+  "appsMinutesPerDay": "{minutes} min/day",
+  "@appsMinutesPerDay": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "appsAddRule": "Add rule",
+  "appsPackage": "Package",
+  "appsPackageHint": "e.g. com.netflix.ninja",
+  "appsMode": "Mode",
+  "appsMinutesPerDayField": "Minutes per day",
+  "schedulesSelect": "— select —",
+  "schedulesNoRanges": "No ranges — the app has no time restrictions.",
+  "schedulesFrom": "From",
+  "schedulesTo": "To",
+  "schedulesDays": "Days",
+  "schedulesEveryDay": "every day",
+  "schedulesNoDays": "no days",
+  "schedulesAddRange": "Add range",
+  "schedulesDeleteRange": "Delete range",
+  "schedulesSaved": "Schedule saved",
+  "logLimit": "Limit",
+  "logEntryCount": "{count, plural, =0{No entries} =1{1 entry} other{{count} entries}}",
+  "@logEntryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logError": "Log error: {message}",
+  "@logError": {
+    "placeholders": {
+      "message": {}
+    }
+  },
+  "logVerdictAllowed": "Allowed",
+  "logVerdictBlocked": "Blocked",
+  "logReasonGlobalLock": "Whole TV is locked",
+  "logReasonNoPolicy": "No rule",
+  "logReasonOk": "Allowed",
+  "logReasonBlocked": "Blocked by rule",
+  "logReasonDailyLimit": "Daily time used up",
+  "logReasonOutsideSchedule": "Outside allowed hours",
+  "logReasonUnknown": "Unknown"
+}

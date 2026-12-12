@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">O TvLatch Guard monitora o app em primeiro plano e o bloqueia quando as regras dizem isso.</string>
+    <string name="main_pairing_qr_desc">Código QR de pareamento</string>
+    <string name="main_start_guard">Iniciar o GuardService</string>
+    <string name="main_show_pairing_code">Mostrar código de pareamento</string>
+    <string name="main_refresh_status_rules">Atualizar status / regras</string>
+    <string name="main_enable_preview">Ativar prévia da tela</string>
+    <string name="main_guard_starting">GuardService: iniciando…</string>
+    <string name="main_error">Erro: %1$s</string>
+    <string name="main_pairing_code">Código de pareamento: %1$s</string>
+    <string name="main_pairing_code_no_lan">Código de pareamento: %1$s (sem endereço LAN — QR indisponível)</string>
+    <string name="main_native_missing">Biblioteca nativa (.so) ausente</string>
+    <string name="main_status">Status: %1$s</string>
+    <string name="main_rules">Regras:\n%1$s</string>
+    <string name="lock_title">Bloqueado pelo TvLatch</string>
+    <string name="lock_package">Pacote: %1$s</string>
+    <string name="lock_back_to_launcher">Voltar ao iniciador</string>
+    <string name="a11y_blocked_toast">Bloqueado pelo TvLatch: %1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard ativo</string>
+    <string name="capture_channel_name">Prévia do TvLatch</string>
+    <string name="capture_notif_title">Prévia da tela do TvLatch</string>
+    <string name="capture_notif_waiting">Aguardando consentimento para a prévia</string>
+    <string name="capture_notif_active">Prévia da tela ativa</string>
+    <string name="consent_off">A prévia da tela está desativada</string>
+    <string name="consent_enable">Ativar prévia</string>
+    <string name="consent_denied">Permissão de captura de tela negada</string>
+    <string name="consent_active">Prévia da tela ativa (consentimento para esta sessão)</string>
+    <string name="lock_enter_code_hint">Digite o código de pareamento da tela do TvLatch</string>
+    <string name="lock_pairing_code_hint">Código de pareamento</string>
+    <string name="lock_unlock_tv">Desbloquear TV</string>
+    <string name="lock_unlock_app">Desbloquear este app</string>
+    <string name="lock_no_app">Este bloqueio não tem app para desbloquear. Use Desbloquear TV.</string>
+    <string name="lock_starting">O TvLatch ainda está iniciando. Tente novamente.</string>
+    <string name="lock_check_failed">Não foi possível verificar o código. Tente novamente.</string>
+    <string name="lock_bad_code">Digite o código de pareamento de 6 dígitos.</string>
+    <string name="lock_unknown_code">Esse código de pareamento não é válido.</string>
+    <string name="lock_used_expired">Esse código já foi usado ou expirou.</string>
+    <string name="lock_unlock_failed">Não foi possível desbloquear (%1$s).</string>
+</resources>

@@ -1,23 +1,356 @@
+/* Ciemny motyw leanback (Android TV) — te same zmienne co web. */
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  color-scheme: dark;
+  --tv-bg: #0f1115;
+  --tv-surface: #1a1e26;
+  --tv-surface-2: #232936;
+  --tv-text: #eef1f6;
+  --tv-muted: #9aa3b2;
+  --tv-accent: #7cc4ff;
+  --tv-good: #5fd08a;
+  --tv-warn: #ffcf6b;
+  --tv-bad: #ff7a7a;
+  --tv-radius: 0.75rem;
+  font-family: system-ui, "Segoe UI", "Noto Sans", "Noto Sans CJK SC", "Noto Sans JP", "Noto Sans KR", "Noto Sans Devanagari", sans-serif;
 }
 
 body {
   margin: 0;
+  background: var(--tv-bg);
+  color: var(--tv-text);
 }
 
 nav {
   display: flex;
   gap: 1rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+  background: var(--tv-surface);
+  border-bottom: 1px solid var(--tv-surface-2);
 }
 
 nav a {
-  color: inherit;
+  color: var(--tv-text);
+  text-decoration: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: var(--tv-radius);
+}
+
+nav a:focus-visible,
+nav a:hover {
+  background: var(--tv-surface-2);
+  outline: 2px solid var(--tv-accent);
 }
 
 main {
   padding: 1rem;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+h2, h3 {
+  color: var(--tv-text);
+}
+
+a {
+  color: var(--tv-accent);
+}
+
+button {
+  cursor: pointer;
+  background: var(--tv-surface-2);
+  color: var(--tv-text);
+  border: 1px solid transparent;
+  border-radius: var(--tv-radius);
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+}
+
+button:hover:not(:disabled),
+button:focus-visible:not(:disabled) {
+  border-color: var(--tv-accent);
+  outline: 2px solid var(--tv-accent);
+  outline-offset: 1px;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+input, select {
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+  background: var(--tv-surface);
+  color: var(--tv-text);
+  border: 1px solid var(--tv-surface-2);
+  border-radius: var(--tv-radius);
+}
+
+code {
+  color: var(--tv-muted);
+  font-size: 0.85em;
+}
+
+.card {
+  background: var(--tv-surface);
+  border-radius: var(--tv-radius);
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.error {
+  color: var(--tv-bad);
+}
+
+.warn {
+  background: var(--tv-surface-2);
+  border-left: 4px solid var(--tv-warn);
+  color: var(--tv-text);
+  padding: 0.75rem 1rem;
+  border-radius: 0 var(--tv-radius) var(--tv-radius) 0;
+}
+
+.hint {
+  color: var(--tv-muted);
+  font-size: 0.9rem;
+  align-self: center;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+}
+
+dt {
+  font-weight: bold;
+}
+
+pre {
+  background: var(--tv-surface);
+  color: var(--tv-text);
+  padding: 0.75rem;
+  overflow-x: auto;
+  border-radius: var(--tv-radius);
+}
+
+/* Siatka launchera TV */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.tile {
+  background: var(--tv-surface);
+  border: 2px solid transparent;
+  border-radius: var(--tv-radius);
+  padding: 1rem;
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.tile:hover,
+.tile:focus-visible,
+.tile:focus-within {
+  border-color: var(--tv-accent);
+  outline: 2px solid var(--tv-accent);
+  outline-offset: 2px;
+  background: var(--tv-surface-2);
+}
+
+.avatar {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  font-weight: bold;
+  color: #fff;
+}
+
+.tile-icon {
+  object-fit: contain;
+  background: var(--tv-surface-2);
+}
+
+.tile-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.tile-label {
+  display: block;
+  font-size: 1.1rem;
+}
+
+.tile-pkg {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-meta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  background: var(--tv-surface-2);
+  border: 1px solid var(--tv-muted);
+}
+
+.badge[data-mode='allow'] {
+  color: var(--tv-good);
+  border-color: var(--tv-good);
+}
+
+.badge[data-mode='block'] {
+  color: var(--tv-bad);
+  border-color: var(--tv-bad);
+}
+
+.badge[data-mode='limit'] {
+  color: var(--tv-warn);
+  border-color: var(--tv-warn);
+}
+
+.badge.tv {
+  color: var(--tv-accent);
+  border-color: var(--tv-accent);
+}
+
+.dot {
+  color: var(--tv-good);
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.tile-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0 0;
+}
+
+.tile-actions button {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+/* TV preview 16:9 */
+.preview {
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: var(--tv-radius);
+  overflow: hidden;
+  margin-top: 0.75rem;
+}
+
+.preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.preview-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  text-align: center;
+  color: #fff;
+}
+
+.preview-empty p {
+  margin: 0;
+}
+
+.capture-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+}
+
+.capture-bar .dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--tv-muted);
+  flex: none;
+}
+
+.capture-bar[data-state='active'] .dot {
+  background: var(--tv-good);
+}
+
+.capture-bar[data-state='warming-up'] .dot {
+  background: var(--tv-warn);
+}
+
+.capture-bar[data-state='no-consent'] .dot {
+  background: var(--tv-bad);
+}
+
+form {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+form label,
+.row label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+@media (max-width: 40rem) {
+  .tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .tile {
+    padding: 0.75rem;
+  }
+
+  .avatar {
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1.4rem;
+  }
 }

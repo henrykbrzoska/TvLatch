@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">TvLatch Guard стежить за застосунком на передньому плані та блокує його, коли так кажуть правила.</string>
+    <string name="main_pairing_qr_desc">QR-код сполучення</string>
+    <string name="main_start_guard">Запустити GuardService</string>
+    <string name="main_show_pairing_code">Показати код сполучення</string>
+    <string name="main_refresh_status_rules">Оновити стан / правила</string>
+    <string name="main_enable_preview">Увімкнути перегляд екрана</string>
+    <string name="main_guard_starting">GuardService: запуск…</string>
+    <string name="main_error">Помилка: %1$s</string>
+    <string name="main_pairing_code">Код сполучення: %1$s</string>
+    <string name="main_pairing_code_no_lan">Код сполучення: %1$s (немає LAN-адреси — QR недоступний)</string>
+    <string name="main_native_missing">Відсутня нативна бібліотека (.so)</string>
+    <string name="main_status">Стан: %1$s</string>
+    <string name="main_rules">Правила:\n%1$s</string>
+    <string name="lock_title">Заблоковано TvLatch</string>
+    <string name="lock_package">Пакет: %1$s</string>
+    <string name="lock_back_to_launcher">Назад до лаунчера</string>
+    <string name="a11y_blocked_toast">Заблоковано TvLatch: %1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard активний</string>
+    <string name="capture_channel_name">Перегляд TvLatch</string>
+    <string name="capture_notif_title">Перегляд екрана TvLatch</string>
+    <string name="capture_notif_waiting">Очікування згоди на перегляд</string>
+    <string name="capture_notif_active">Перегляд екрана активний</string>
+    <string name="consent_off">Перегляд екрана вимкнено</string>
+    <string name="consent_enable">Увімкнути перегляд</string>
+    <string name="consent_denied">Відмовлено в дозволі на захоплення екрана</string>
+    <string name="consent_active">Перегляд екрана активний (згода на цю сесію)</string>
+    <string name="lock_enter_code_hint">Введіть код сполучення з екрана TvLatch</string>
+    <string name="lock_pairing_code_hint">Код сполучення</string>
+    <string name="lock_unlock_tv">Розблокувати ТБ</string>
+    <string name="lock_unlock_app">Розблокувати цей застосунок</string>
+    <string name="lock_no_app">Це блокування не має застосунку для розблокування. Використайте Розблокувати ТБ.</string>
+    <string name="lock_starting">TvLatch ще запускається. Спробуйте ще раз.</string>
+    <string name="lock_check_failed">Не вдалося перевірити код. Спробуйте ще раз.</string>
+    <string name="lock_bad_code">Введіть 6-значний код сполучення.</string>
+    <string name="lock_unknown_code">Цей код сполучення недійсний.</string>
+    <string name="lock_used_expired">Цей код уже використано або він прострочений.</string>
+    <string name="lock_unlock_failed">Не вдалося розблокувати (%1$s).</string>
+</resources>

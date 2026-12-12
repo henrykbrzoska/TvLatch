@@ -2,13 +2,13 @@ use chrono::{DateTime, Datelike, Timelike, Utc};
 
 use crate::model::{AppMode, AppPolicy, GlobalLock, TimeRange};
 
-/// Czy pakiet jest teraz dozwolony.
+/// Whether the package is allowed right now.
 ///
-/// - Aktywna globalna blokada (`until > now`) => `false`
-///   (wyjątek: launcher rozstrzyga warstwa Kotlin).
-/// - Brak polityki => `true`.
-/// - `Block` => `false`; `Allow` => sprawdza harmonogram;
-///   `Limit` => sprawdza harmonogram oraz `used_minutes_today >= daily_minutes`.
+/// - Active global lock (`until > now`) => `false`
+///   (exception: the launcher is handled by the Kotlin layer).
+/// - No policy => `true`.
+/// - `Block` => `false`; `Allow` => checks the schedule;
+///   `Limit` => checks the schedule and `used_minutes_today >= daily_minutes`.
 pub fn is_package_allowed(
     policy: Option<&AppPolicy>,
     lock: &GlobalLock,
@@ -38,7 +38,7 @@ pub fn is_package_allowed(
     }
 }
 
-/// Pusty harmonogram => brak ograniczeń. Niepusty => musi pasować choć jeden przedział.
+/// Empty schedule => no restriction. Non-empty => at least one range must match.
 fn schedule_allows(ranges: &[TimeRange], now: DateTime<Utc>) -> bool {
     if ranges.is_empty() {
         return true;
@@ -55,7 +55,7 @@ mod tests {
     use super::*;
     use chrono::TimeZone;
 
-    // 2026-01-05 to poniedziałek.
+    // 2026-01-05 is a Monday.
     fn at(day_offset: i64, hour: u32, minute: u32) -> DateTime<Utc> {
         Utc.with_ymd_and_hms(2026, 1, 5, hour, minute, 0).unwrap()
             + chrono::Duration::days(day_offset)
@@ -121,7 +121,7 @@ mod tests {
 
     #[test]
     fn schedule_window_allow_block() {
-        // Poniedziałek 09:00-10:00.
+        // Monday 09:00-10:00.
         let sched = vec![range(
             540,
             600,
@@ -130,20 +130,20 @@ mod tests {
         let p = policy(AppMode::Allow, 0, sched);
         let lock = no_lock();
 
-        assert!(is_package_allowed(Some(&p), &lock, at(0, 9, 0), 0)); // początek włącznie
+        assert!(is_package_allowed(Some(&p), &lock, at(0, 9, 0), 0)); // start inclusive
         assert!(is_package_allowed(Some(&p), &lock, at(0, 9, 30), 0));
-        assert!(!is_package_allowed(Some(&p), &lock, at(0, 10, 0), 0)); // koniec wyłącznie
+        assert!(!is_package_allowed(Some(&p), &lock, at(0, 10, 0), 0)); // end exclusive
         assert!(!is_package_allowed(Some(&p), &lock, at(0, 8, 59), 0));
-        assert!(!is_package_allowed(Some(&p), &lock, at(1, 9, 30), 0)); // wtorek
+        assert!(!is_package_allowed(Some(&p), &lock, at(1, 9, 30), 0)); // Tuesday
     }
 
     #[test]
     fn limit_respects_schedule() {
         let sched = vec![range(540, 600, ALL_DAYS)];
         let p = policy(AppMode::Limit, 60, sched);
-        // Poza oknem harmonogramu – zablokowane mimo wolnych minut.
+        // Outside the schedule window – blocked despite remaining minutes.
         assert!(!is_package_allowed(Some(&p), &no_lock(), at(0, 12, 0), 0));
-        // W oknie i z minutami – dozwolone.
+        // Inside the window with minutes left – allowed.
         assert!(is_package_allowed(Some(&p), &no_lock(), at(0, 9, 15), 10));
     }
 

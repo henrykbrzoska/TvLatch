@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">TvLatch Guard अग्रभूमि ऐप पर नज़र रखता है और नियमों के अनुसार उसे ब्लॉक करता है।</string>
+    <string name="main_pairing_qr_desc">युग्मन QR कोड</string>
+    <string name="main_start_guard">GuardService शुरू करें</string>
+    <string name="main_show_pairing_code">युग्मन कोड दिखाएँ</string>
+    <string name="main_refresh_status_rules">स्थिति / नियम रीफ़्रेश करें</string>
+    <string name="main_enable_preview">स्क्रीन पूर्वावलोकन सक्षम करें</string>
+    <string name="main_guard_starting">GuardService: शुरू हो रहा है…</string>
+    <string name="main_error">त्रुटि: %1$s</string>
+    <string name="main_pairing_code">युग्मन कोड: %1$s</string>
+    <string name="main_pairing_code_no_lan">युग्मन कोड: %1$s (कोई LAN पता नहीं — QR उपलब्ध नहीं)</string>
+    <string name="main_native_missing">नेटिव लाइब्रेरी (.so) गायब है</string>
+    <string name="main_status">स्थिति: %1$s</string>
+    <string name="main_rules">नियम:\n%1$s</string>
+    <string name="lock_title">TvLatch द्वारा ब्लॉक किया गया</string>
+    <string name="lock_package">पैकेज: %1$s</string>
+    <string name="lock_back_to_launcher">लॉन्चर पर वापस</string>
+    <string name="a11y_blocked_toast">TvLatch द्वारा ब्लॉक किया गया: %1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard सक्रिय</string>
+    <string name="capture_channel_name">TvLatch पूर्वावलोकन</string>
+    <string name="capture_notif_title">TvLatch स्क्रीन पूर्वावलोकन</string>
+    <string name="capture_notif_waiting">पूर्वावलोकन सहमति की प्रतीक्षा</string>
+    <string name="capture_notif_active">स्क्रीन पूर्वावलोकन सक्रिय</string>
+    <string name="consent_off">स्क्रीन पूर्वावलोकन बंद है</string>
+    <string name="consent_enable">पूर्वावलोकन सक्षम करें</string>
+    <string name="consent_denied">स्क्रीन कैप्चर अनुमति अस्वीकृत</string>
+    <string name="consent_active">स्क्रीन पूर्वावलोकन सक्रिय (इस सत्र के लिए सहमति)</string>
+    <string name="lock_enter_code_hint">TvLatch स्क्रीन का युग्मन कोड दर्ज करें</string>
+    <string name="lock_pairing_code_hint">युग्मन कोड</string>
+    <string name="lock_unlock_tv">टीवी अनलॉक करें</string>
+    <string name="lock_unlock_app">यह ऐप अनलॉक करें</string>
+    <string name="lock_no_app">इस ब्लॉक में अनलॉक करने के लिए कोई ऐप नहीं है। टीवी अनलॉक का उपयोग करें।</string>
+    <string name="lock_starting">TvLatch अभी शुरू हो रहा है। फिर प्रयास करें।</string>
+    <string name="lock_check_failed">कोड जाँचा नहीं जा सका। फिर प्रयास करें।</string>
+    <string name="lock_bad_code">6-अंकों का युग्मन कोड दर्ज करें।</string>
+    <string name="lock_unknown_code">वह युग्मन कोड मान्य नहीं है।</string>
+    <string name="lock_used_expired">वह कोड पहले ही उपयोग हो चुका है या समाप्त हो गया है।</string>
+    <string name="lock_unlock_failed">अनलॉक नहीं हो सका (%1$s)।</string>
+</resources>

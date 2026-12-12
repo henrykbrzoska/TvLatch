@@ -9,9 +9,9 @@ export const APP_CLIENT = new InjectionToken<AppClient>('APP_CLIENT');
 const LS_KEY = 'tvlatch.pc.pairedTvs';
 
 /**
- * Fallback na przeglądarkę (ng serve / `striga dev` bez runtime Tauri):
- * CRUD PairedTv w localStorage. Pod Tauri (WebView) używany jest
- * tauriTransport() — ten fallback wtedy nie istnieje.
+ * Browser fallback (ng serve / `striga dev` without the Tauri runtime):
+ * PairedTv CRUD in localStorage. Under Tauri (WebView) tauriTransport()
+ * is used instead and this fallback is not involved.
  */
 function browserTransport(): Transport {
   const read = (): PairedTv[] => {

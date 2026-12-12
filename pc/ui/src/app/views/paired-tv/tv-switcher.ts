@@ -2,25 +2,26 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TvApiService } from '../../core/tv-api.service';
 import { PairedTvStore } from './paired-tv.store';
+import { I18nService, Tpipe } from '../../i18n/i18n.service';
 
 /**
- * Przełącznik TV: lista PairedTv, kropka /health aktywnego,
- * link do zarządzania (tvs).
+ * TV switcher: PairedTv list, /health dot of the active TV,
+ * link to management (tvs).
  */
 @Component({
   selector: 'tv-switcher',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, Tpipe],
   template: `
     <p class="switcher">
       <label>
-        TV:
+        {{ 'switcher.tv' | t }}
         <select
           [value]="tv.activeId() ?? ''"
           (change)="tv.setActive(sel.value || null)"
           #sel
         >
-          <option value="">— wybierz —</option>
+          <option value="">{{ 'common.select' | t }}</option>
           @for (t of store.pairedTvs.value() ?? []; track t.id) {
             <option [value]="t.id">{{ t.name }} ({{ t.address }})</option>
           }
@@ -30,9 +31,9 @@ import { PairedTvStore } from './paired-tv.store';
         class="dot"
         [class.ok]="healthOk()"
         [title]="healthTitle()"
-        aria-label="stan TV"
+        [attr.aria-label]="'switcher.state' | t"
       ></span>
-      <a routerLink="/tvs">Zarządzaj</a>
+      <a routerLink="/tvs">{{ 'switcher.manage' | t }}</a>
     </p>
   `,
   styles: [
@@ -49,6 +50,7 @@ import { PairedTvStore } from './paired-tv.store';
 export class TvSwitcher {
   protected readonly tv = inject(TvApiService);
   protected readonly store = inject(PairedTvStore);
+  private readonly i18n = inject(I18nService);
 
   healthOk(): boolean {
     return this.tv.health.value() !== undefined && !this.tv.health.error();
@@ -56,11 +58,11 @@ export class TvSwitcher {
 
   healthTitle(): string {
     if (!this.tv.isPaired()) {
-      return 'brak aktywnego TV';
+      return this.i18n.t('switcher.noActive');
     }
     if (this.tv.health.isLoading()) {
-      return 'sprawdzanie…';
+      return this.i18n.t('switcher.checking');
     }
-    return this.tv.health.error() ? 'TV nie odpowiada' : 'TV odpowiada';
+    return this.i18n.t(this.tv.health.error() ? 'switcher.notResponding' : 'switcher.responding');
   }
 }

@@ -1,24 +1,23 @@
-//! Generowanie kodów parowania i tokenów (etap 2).
+//! Pairing code and token generation.
 //!
-//! Źródłem losowości jest CSPRNG systemu operacyjnego (`getrandom`:
-//! `getrandom(2)` na Linux/Android, `BCryptGenRandom` na Windows itd.).
+//! Randomness comes from the OS CSPRNG (`getrandom`:
+//! `getrandom(2)` on Linux/Android, `BCryptGenRandom` on Windows, etc.).
 
 use getrandom::fill;
 
-/// Największa wielokrotność 1_000_000 mieszcząca się w u32 — losowanie
-/// powyżej tej wartości jest odrzucane, żeby `% 1_000_000` nie dawało
-/// nierównomiernego rozkładu (modulo bias).
+/// Largest multiple of 1_000_000 that fits in u32 — draws above it are
+/// rejected so that `% 1_000_000` stays uniform (no modulo bias).
 const CODE_BIAS_LIMIT: u32 = (u32::MAX / 1_000_000) * 1_000_000;
 
-/// Losowe bajty z CSPRNG systemu. Awaria źródła systemowego jest nieodwracalna
-/// (brak bezpiecznej wartości zastępczej), więc panikujemy zamiast zwracać słabe dane.
+/// Random bytes from the system CSPRNG. A failing system source is unrecoverable
+/// (there is no safe fallback), so we panic instead of returning weak data.
 fn random_bytes<const N: usize>() -> [u8; N] {
     let mut buf = [0u8; N];
     fill(&mut buf).expect("system CSPRNG (getrandom) unavailable");
     buf
 }
 
-/// 6-cyfrowy kod parowania (z zerami wiodącymi), np. `"048213"`.
+/// 6-digit pairing code (with leading zeros), e.g. `"048213"`.
 pub fn gen_code() -> String {
     loop {
         let v = u32::from_le_bytes(random_bytes::<4>());
@@ -28,7 +27,7 @@ pub fn gen_code() -> String {
     }
 }
 
-/// Token: 32 znaki hex (128 bitów z CSPRNG).
+/// Token: 32 hex characters (128 bits from the CSPRNG).
 pub fn gen_token() -> String {
     random_bytes::<16>()
         .iter()

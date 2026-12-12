@@ -23,6 +23,10 @@ mod resources;
 #[path = "../../../src/generated/mod.rs"]
 mod generated;
 
+/// mDNS discovery of TVs announcing `_tvlatch._tcp.local.` (port 4317).
+/// The equivalent of `adb` finding a TV via `_adb-tls-connect._tcp`.
+mod discovery;
+
 /// The one command `@striga/client` calls.
 ///
 /// `async` because the pipeline is: `sqlx` is async-native, and a blocking
@@ -70,7 +74,10 @@ fn main() {
 
     tauri::Builder::default()
         .manage(app)
-        .invoke_handler(tauri::generate_handler![striga_invoke])
+        .invoke_handler(tauri::generate_handler![
+            striga_invoke,
+            discovery::discover_tvs_cmd
+        ])
         .run(tauri::generate_context!())
         .expect("tauri");
 }

@@ -1,56 +1,65 @@
-# TvLatch — kontrola rodzicielska na Android TV
+# TvLatch — parental control for Android TV
 
-TvLatch to blokady rodzicielskie na Android TV, sterowane z telefonu i z PC.
-**Źródło prawdy jest na TV**: reguły, dziennik i blokada żyją w agencie na telewizorze.
-Telefon i aplikacja na PC są tylko klientami jego API. PC może być wyłączony —
-telefon w domowym Wi-Fi zmienia regułę, a TV egzekwuje.
+TvLatch adds parental controls to Android TV, managed from a phone and a PC.
+**The TV is the source of truth**: rules, the event log and the lock live in the
+agent running on the TV. The phone and PC apps are just clients of its API, so the
+PC can be off — a phone on the home Wi-Fi changes a rule and the TV enforces it.
 
-Release: https://github.com/henrykbrzoska/TvLatch/releases/tag/v0.1.0
+Latest release tag: https://github.com/henrykbrzoska/TvLatch/releases/tag/v0.3.0
 
-## Jak to działa (architektura)
+## Architecture
 
 ```
-Telefon (Angular PWA) --HTTP, LAN-->  Android TV (agent: Rust .so + Kotlin)
-                                          SQLite, reguły, blokada
-PC (Tauri + Angular)  --ten sam API-->  |
+Phone (Flutter: mobile/) --HTTP, LAN-->  Android TV (agent: Rust .so + Kotlin)
+PC (Tauri + Angular: pc/) --same API-->    SQLite, rules, lock
+Web panel (Angular PWA: web/) --same API--^
 ```
 
-- **`core/`** — modele (`AppPolicy`, `Schedule`, `GlobalLock`, `Command`, `Event`)
-  i funkcja „czy pakiet X jest teraz dozwolony". Linkowane do `.so` na TV.
-- **`tv-agent/`** — agent na TV:
-  - **Rust** (`.so`): HTTP API (axum), SQLite, ewaluacja reguł, tokeny, mDNS;
-  - **Kotlin**: `MainActivity` (kod parowania, status), `GuardAccessibilityService`,
-    overlay „Zablokowano" z PINem, `ForegroundService` + `BootReceiver`, Device Admin.
-- **`web/`** — panel Angular (PWA) na telefon: parowanie, urządzenie, apki z blokadą
-  i limitem, harmonogramy, „Zablokuj teraz", dziennik, live status.
-- **`pc/`** — aplikacja Striga (Tauri + Angular) na PC: klient tego samego API TV.
-  Trzyma lokalnie tylko listę sparowanych TV (adres + token + nazwa) — nie kopię reguł.
+- **`core/`** — models (`AppPolicy`, `Schedule`, `GlobalLock`, `Command`, `Event`)
+  and the "is package X allowed right now" function. Linked into the TV `.so`.
+- **`tv-agent/`** — the TV agent:
+  - **Rust** (`.so`): HTTP API (axum, port 4317), SQLite, rule evaluation, tokens;
+  - **Kotlin** (`com.tvlatch.guard`): `MainActivity` (pairing code + QR, status),
+    `GuardAccessibilityService`, `LockOverlayActivity` ("Blocked" screen),
+    `GuardService` (foreground service, mDNS `_tvlatch._tcp`) + `BootReceiver`,
+    screen capture for the live preview.
+- **`mobile/`** — Flutter app (Android + iOS, `com.tvlatch.remote`): pairing
+  (QR / code / LAN scan), status, apps, schedules, log, settings.
+- **`web/`** — Angular PWA panel; the functional reference for all clients.
+- **`pc/`** — Striga app (Tauri + Angular) for the PC. Stores only the list of
+  paired TVs (address + token + name), never a copy of the rules.
 
-Zabezpieczenie API: parowanie kodem 6-cyfrowym z ekranu TV → token w nagłówku
-`Authorization: Bearer`. Nasłuch tylko w LAN (poza domem docelowo VPN typu Tailscale).
+API security: pairing with a 6-digit code shown on the TV → token sent as
+`Authorization: Bearer`. LAN only (remote access is planned via a VPN such as Tailscale).
 
-## Status (2026-12-11, v0.1.0)
+## Status (v0.3.0)
 
-Działa lokalnie na PC (testowe API + panele) i buduje się w CI na zielono.
-Release v0.1.0 zawiera **tylko `app-release-unsigned.apk`** (wydany przed
-vendoringiem Strigi). Kolejne wersje publikują artefakty Windows: goły `.exe`,
-instalator `.msi` oraz `*-setup.exe` (NSIS). APK jest **unsigned** — instalacja
-tylko przez `adb install`, nie ze sklepu.
+Works locally (test API + panels). CI builds Rust, web, the PC UI, the TV debug
+APK and the phone debug APK. A release tag builds the Windows installers, the
+unsigned TV release APK and the unsigned phone release APK. Install APKs with
+`adb install`, not from a store.
 
-## Szybki start (bez telewizora — testowe API na PC)
+On the TV lock screen a parent types the 6-digit pairing code. **Unlock TV**
+clears the whole-TV lock. **Unlock this app** allows that package for 60 minutes
+and does not clear a whole-TV lock. The same code is single-use and lasts 5
+minutes. While a lock is active, the phone and Windows status screens hide
+"Lock now" and show the current lock plus **Status check**. Clearing the lock
+from a client dismisses the TV overlay once the blocked package is allowed again.
 
-Wymaga: Rust stable, Node.js 22+, npm.
+## Quick start (no TV — test API on the PC)
 
-**1. Testowe API agenta** (ten sam kod co pójdzie na TV, baza `tvlatch-test.db`):
+Requires: Rust stable, Node.js 22+, npm.
+
+**1. Test agent API** (same code as on the TV, database `tvlatch-test.db`):
 
 ```bat
 cd E:\TvLatch
 cargo run -p tvlatch-agent --bin tvlatch-agent-test
 ```
 
-API słucha na http://127.0.0.1:4317 (`GET /health` bez tokenu).
+The API listens on http://127.0.0.1:4317 (`GET /health` needs no token).
 
-**2. Panel web (telefon symulowany w przeglądarce):**
+**2. Web panel (simulated phone in the browser):**
 
 ```bat
 cd E:\TvLatch\web
@@ -58,59 +67,55 @@ npm install
 npm run dev
 ```
 
-Panel: http://127.0.0.1:4200
+Panel: http://127.0.0.1:4200. Enter the API address in the header field
+(stored in `localStorage` under `tvlatch.apiBase`), generate a pairing code on the
+Pairing page, pair, then manage apps, schedules, the lock and the log. Without a
+token the API returns `401` and the panel shows the error.
 
-**3. Przepływ:** w panelu „Generuj kod (ekran TV)" → „Paruj" (token zapisuje się
-w przeglądarce) → „Odśwież" w Regułach → dodaj regułę (np. `com.netflix.ninja`,
-`block`) → „Usuń". Bez tokenu API zwraca `401` — panel pokazuje błąd w UI.
+## PC panel (Striga)
 
-Adres API to stała `API_BASE` w `web/src/api.ts`; można go nadpisać bez zmiany kodu
-wpisując adres prawdziwego TV w `localStorage` pod kluczem `tvlatch.apiBase`.
-
-## Panel PC (Striga)
-
-Biblioteki Strigi (crate'y Rust i pakiety npm `@striga/client`, `@striga/signals`)
-są vendorowane w `vendor/striga/` i podpięte lokalnie (`file:` / `path =`), więc
-`npm ci` i `cargo build` w `pc/` nie wymagają osobnego checkoutu.
-Sam CLI `striga` (`dev`, `lint:contract`) nadal jest uruchamiany z `E:\striga`.
+Striga libraries (Rust crates and the npm packages `@striga/client`,
+`@striga/signals`) are vendored in `vendor/striga/` and referenced locally
+(`file:` / `path =`), so `npm ci` and `cargo build` in `pc/` need no separate
+checkout. The `striga` CLI itself (`dev`, `lint:contract`) still runs from `E:\striga`.
 
 ```bat
 cd E:\TvLatch\pc
 E:\striga\target\debug\striga.exe dev
 ```
 
-`striga dev` stawia silnik + `ng serve` (port 4200): parowanie (token → `PairedTv`),
-status live (polling `/api/live`), lock/unlock, dziennik, grant +15 minut.
-Gate kontraktu: `E:\striga\target\debug\striga.exe lint:contract` z katalogu `pc/`.
+`striga dev` starts the engine + `ng serve` (port 4200). Contract gate:
+`E:\striga\target\debug\striga.exe lint:contract` from `pc/`.
 
-Build instalatorów (lokalnie, długi): `cd pc/ui && npm run tauri build` →
+Installer build (local, slow): `cd pc/ui && npm run tauri build` →
 `pc/ui/src-tauri/target/release/` (`pc.exe`, `bundle/msi/*.msi`, `bundle/nsis/*-setup.exe`).
 
-## Instalacja na TV (APK z release)
+## Installing on the TV
 
-1. Pobierz `app-release-unsigned.apk` z
-   https://github.com/henrykbrzoska/TvLatch/releases/tag/v0.1.0.
-2. Zainstaluj przez ADB (unsigned — tak ma być na tym etapie):
+1. Download `app-release-unsigned.apk` from the Releases page.
+2. Install it via ADB (unsigned on purpose at this stage):
    `adb install app-release-unsigned.apk`.
-3. Na TV otwórz aplikację — ekran pokaże 6-cyfrowy kod parowania.
-4. W panelu (telefon/PWA albo PC) wskaż adres TV i sparuj kodem → token.
-5. Ustaw reguły / „Zablokuj teraz". Po restarcie TV serwis i API wstają same
-   (`BootReceiver` + `ForegroundService`).
+3. Open the app on the TV — it shows a 6-digit pairing code and a QR code.
+4. In a client (phone, web or PC) scan the QR or enter the TV address and code → token.
+5. Set rules / "Lock now". After a TV reboot the service and API start on their own
+   (`BootReceiver` + foreground service).
 
-## API (skrót)
+## API (summary)
 
-- `GET /health` — czy API żyje (bez tokenu)
-- `POST /api/pair/code` — generuje kod (ekran TV), `POST /api/pair { code }` → token
-- `GET /api/status`, `GET /api/live` (polling) — status urządzenia
-- CRUD reguł: `GET/POST /api/rules`, `GET/PUT/DELETE /api/rules/:pkg`
-  (reguła: `{ package, mode: allow|block|limit, daily_minutes, schedule[] }`,
-  `PUT` wymaga pola `package`)
-- `POST /api/rules/:pkg/grant { minutes }` — tymczasowe zezwolenie
-- `POST /api/lock { minutes }` / `DELETE /api/lock` — blokada całego TV
-  (`GET /api/lock` nie istnieje)
-- Wszystko poza `/health` i parowaniem: nagłówek `Authorization: Bearer <token>`
+Full contract: `AGENTS.md` §2, types in `web/src/api-types.ts` and `core/src/model.rs`.
 
-## Deweloperka
+- `GET /health` — liveness (no token)
+- `POST /api/pair/code` — generate a code (TV screen), `POST /api/pair { code }` → token
+- `GET /api/status`, `GET /api/live` (polling), `GET /api/screenshot`
+- `GET /api/packages`, `GET /api/apps` (+ `/api/apps/:pkg/icon`)
+- Rules: `GET/POST /api/rules`, `GET/PUT/DELETE /api/rules/:pkg`
+  (rule: `{ package, mode: allow|block|limit, daily_minutes, schedule[] }`)
+- `POST /api/rules/:pkg/grant { minutes }` — temporary extra time
+- `POST /api/lock { minutes }` / `DELETE /api/lock` — lock the whole TV
+- `GET /api/events?limit=` — event log, newest first
+- Everything except `/health` and pairing requires `Authorization: Bearer <token>`
+
+## Development
 
 ```bat
 cargo fmt --all
@@ -118,17 +123,16 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-Plus `striga lint:contract` z `pc/` i `npm run build` w `web/` / `pc/ui/` po zmianach
-we froncie. CI (`.github/workflows/ci.yml`): rust ubuntu+windows, web, pc-ui (ubuntu+windows,
-`npm ci` + `npm run build`), contract (placeholder — gate kontraktu jest lokalny),
-apk-debug. Akcje na Node 24 (checkout/setup-node/setup-java/upload-artifact v5).
-Release: patrz `scripts/release.md` (bump 4 plików → tag `vX.Y.Z` → draft → publish
-ręcznie). Szczegóły planu i decyzji: `PLAN.md`.
+Plus `striga lint:contract` from `pc/`, `npm run build` in `web/` / `pc/ui/`, and
+`dart analyze lib` + `flutter build apk --debug` in `mobile/` after client changes.
+CI (`.github/workflows/ci.yml`): rust (ubuntu + windows), web, pc-ui, contract
+(placeholder — the contract gate is local), apk-debug.
+Releases: see `scripts/release.md`. Plan and decisions: `PLAN.md`.
 
-## Co jeszcze nie działa
+## Known gaps
 
-- APK unsigned (instalacja tylko `adb install`); signing po dodaniu sekretów
-  (`ANDROID_KEYSTORE_BASE64`, patrz `scripts/release.md`). Instalatory Windows
-  (exe/msi/setup) też są unsigned, dopóki nie dodano sekretów Authenticode.
-- Token `PairedTv` jawnym tekstem (jak localStorage w PWA) — do utwardzenia.
-- Sterowanie poza domem (Tailscale/VPN) — na razie tylko LAN.
+- APK and Windows installers are unsigned until signing secrets are added
+  (see `scripts/release.md` §6).
+- The `PairedTv` token is stored in plain text (like `localStorage` in the PWA).
+- No Device Admin (the app can be uninstalled). The TV lock screen accepts the pairing code, not a separate parent PIN.
+- LAN only — no remote control from outside the home yet.

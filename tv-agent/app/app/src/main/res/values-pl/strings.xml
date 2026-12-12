@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">TvLatch Guard obserwuje aplikację na pierwszym planie i blokuje ją, gdy tak mówią reguły.</string>
+    <string name="main_pairing_qr_desc">Kod QR parowania</string>
+    <string name="main_start_guard">Uruchom GuardService</string>
+    <string name="main_show_pairing_code">Pokaż kod parowania</string>
+    <string name="main_refresh_status_rules">Odśwież status / reguły</string>
+    <string name="main_enable_preview">Włącz podgląd ekranu</string>
+    <string name="main_guard_starting">GuardService: uruchamianie…</string>
+    <string name="main_error">Błąd: %1$s</string>
+    <string name="main_pairing_code">Kod parowania: %1$s</string>
+    <string name="main_pairing_code_no_lan">Kod parowania: %1$s (brak adresu LAN — kod QR niedostępny)</string>
+    <string name="main_native_missing">Brak biblioteki natywnej (.so)</string>
+    <string name="main_status">Status: %1$s</string>
+    <string name="main_rules">Reguły:\n%1$s</string>
+    <string name="lock_title">Zablokowane przez TvLatch</string>
+    <string name="lock_package">Pakiet: %1$s</string>
+    <string name="lock_back_to_launcher">Wróć do launchera</string>
+    <string name="a11y_blocked_toast">Zablokowane przez TvLatch: %1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard aktywny</string>
+    <string name="capture_channel_name">Podgląd TvLatch</string>
+    <string name="capture_notif_title">Podgląd ekranu TvLatch</string>
+    <string name="capture_notif_waiting">Oczekiwanie na zgodę na podgląd</string>
+    <string name="capture_notif_active">Podgląd ekranu aktywny</string>
+    <string name="consent_off">Podgląd ekranu jest wyłączony</string>
+    <string name="consent_enable">Włącz podgląd</string>
+    <string name="consent_denied">Odmówiono zgody na przechwytywanie ekranu</string>
+    <string name="consent_active">Podgląd ekranu aktywny (zgoda na tę sesję)</string>
+    <string name="lock_enter_code_hint">Wpisz kod parowania z ekranu TvLatch</string>
+    <string name="lock_pairing_code_hint">Kod parowania</string>
+    <string name="lock_unlock_tv">Odblokuj TV</string>
+    <string name="lock_unlock_app">Odblokuj tę aplikację</string>
+    <string name="lock_no_app">Ta blokada nie ma aplikacji do odblokowania. Użyj Odblokuj TV.</string>
+    <string name="lock_starting">TvLatch jeszcze się uruchamia. Spróbuj ponownie.</string>
+    <string name="lock_check_failed">Nie udało się sprawdzić kodu. Spróbuj ponownie.</string>
+    <string name="lock_bad_code">Wpisz 6-cyfrowy kod parowania.</string>
+    <string name="lock_unknown_code">Ten kod parowania jest nieprawidłowy.</string>
+    <string name="lock_used_expired">Ten kod parowania został już użyty lub wygasł.</string>
+    <string name="lock_unlock_failed">Nie udało się odblokować (%1$s).</string>
+</resources>

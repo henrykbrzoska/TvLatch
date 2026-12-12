@@ -1,26 +1,25 @@
-//! HTTP API agenta: parowanie, reguły, status, dziennik, blokada, granty, pakiety, live, statyki.
+//! Agent HTTP API: pairing, rules, status, event log, lock, grants, packages, live, static files.
 //!
-//! Decyzje etapu 4 (krótko):
-//! - Dziennik: tabela `events`, zapis w `jni_bridge::eval` przy odmowie (`allowed = false`).
-//!   `GET /api/events?limit=` (domyślnie 50, max 500), najnowsze pierwsze.
-//! - Global lock: klucz `lock_until` w `globals` (RFC3339 UTC). `POST /api/lock {minutes}` ustawia,
-//!   `DELETE /api/lock` kasuje. Egzekucja w `eval_in` (reason `global-lock`); launcher nie jest
-//!   objęty przez `eval` (to decyzja strony Kotlin/agenta, nie tego API).
-//! - Grant: osobna tabela `grants(package, day, minutes)`, nie ujemny offset w `usage` (`usage`
-//!   trzyma wartości >= 0 i jest sumą czasu). Grant podnosi dzienny limit `daily_minutes` na dziś
-//!   (UTC) i działa tylko dla pakietów z trybem `limit`.
-//! - Pakiety: `GET /api/packages` zwraca pakiety znane agentowi (reguły ∪ usage ∪ granty ∪
-//!   pierwszy plan). Pełna lista z JNI PackageManager odłożona: wymaga wywołań JNI z wątku
-//!   agenta i uprawnienia widoczności pakietów, a na tym etapie wystarcza lista operacyjna.
-//! - Live: wybrano `GET /api/live` (polling) zamiast WS: bez nowej zależności i bez długiego
-//!   połączenia trzymanego przez wątek agenta. Odpowiedź ma `Cache-Control: no-store`.
-//!   Pole `a11y` jest `null`, bo źródło stanu usługi dostępności nie jest jeszcze podłączone.
-//! - Statyki: gdy `AppState::web_dir` jest ustawione, katalog serwowany jest jako `/`, a nieznane
-//!   ścieżki poza `/api/*` dostają `index.html` (SPA). Nieznane `/api/*` => 404.
+//! Design notes:
+//! - Event log: `events` table, written in `jni_bridge::eval` on a denial (`allowed = false`).
+//!   `GET /api/events?limit=` (default 50, max 500), newest first.
+//! - Global lock: `lock_until` key in `globals` (RFC3339 UTC). `POST /api/lock {minutes}` sets it,
+//!   `DELETE /api/lock` clears it. Enforced in `eval_in` (reason `global-lock`); the launcher is
+//!   not covered by `eval` (that is decided on the Kotlin side, not by this API).
+//! - Grant: separate `grants(package, day, minutes)` table rather than a negative offset in `usage`
+//!   (`usage` holds values >= 0 and is a sum of time). A grant raises `daily_minutes` for today
+//!   (UTC) and only applies to packages in `limit` mode.
+//! - Packages: `GET /api/packages` returns packages known to the agent (rules ∪ usage ∪ grants ∪
+//!   foreground). The launcher app list comes from `GET /api/apps` (pushed by `AppScanner`).
+//! - Live: `GET /api/live` (polling) instead of WebSocket: no extra dependency and no long-lived
+//!   connection held by the agent thread. The response has `Cache-Control: no-store`.
+//!   `a11y` is `null` because the accessibility service state is not wired up yet.
+//! - Static files: when `AppState::web_dir` is set, the directory is served at `/` and unknown
+//!   paths outside `/api/*` get `index.html` (SPA). Unknown `/api/*` => 404.
 //!
-//! - `/health` i `/api/pair*` są publiczne.
-//! - Pozostałe `/api/*` wymagają `Authorization: Bearer <token>` z tabeli `tokens`.
-//! - Połączenie SQLite otwierane per request przez `db::init_db`.
+//! - `/health` and `/api/pair*` are public.
+//! - All other `/api/*` require `Authorization: Bearer <token>` from the `tokens` table.
+//! - A SQLite connection is opened per request via `db::init_db`.
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -36,7 +35,7 @@ use axum::{
 };
 use chrono::{DateTime, Duration, Utc};
 use rusqlite::Connection;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tower_http::{
     cors::CorsLayer,
@@ -45,25 +44,31 @@ use tower_http::{
 use tvlatch_core::model::AppPolicy;
 
 use crate::db::LOCK_KEY;
-use crate::jni_bridge::{read_foreground, read_lock};
+use crate::jni_bridge::{
+    frame_captured_at, frame_snapshot, mark_preview_request, read_foreground, read_lock,
+};
 use crate::{auth, db};
 
-/// Czas życia kodu parowania.
+/// Pairing code lifetime.
 const PAIRING_TTL_MINUTES: i64 = 5;
 const DEFAULT_EVENTS: u32 = 50;
 const MAX_EVENTS: u32 = 500;
-/// Maksymalna blokada globalna: tydzień.
+/// Maximum global lock: one week.
 const MAX_LOCK_MINUTES: u32 = 7 * 24 * 60;
-/// Maksymalny grant jednorazowy: doba.
+/// Panel API version (matches web/package.json). Used to identify the TV
+/// during a subnet scan (to tell it apart from printers etc.).
+const API_VERSION: &str = "0.5.0";
+const API_REVISION: u32 = 1;
+/// Maximum single grant: one day.
 const MAX_GRANT_MINUTES: u32 = 24 * 60;
 
-/// Start procesu/biblioteki (do `guard_uptime`); ustawiany przy pierwszym `router()`.
+/// Process/library start (for `guard_uptime`); set on the first `router()` call.
 static START: OnceLock<Instant> = OnceLock::new();
 
 #[derive(Clone, Debug)]
 pub struct AppState {
     pub db_path: String,
-    /// Katalog ze statykami (np. `web/dist`). `None` = bez statyków (np. TV).
+    /// Static files directory (e.g. `web/dist`). `None` = no static files (e.g. on the TV).
     pub web_dir: Option<PathBuf>,
 }
 
@@ -75,16 +80,19 @@ pub fn router(state: AppState) -> Router {
         .route("/api/pair", post(pair))
         .route("/api/status", get(status))
         .route("/api/live", get(live))
+        .route("/api/screenshot", get(screenshot))
         .route("/api/events", get(list_events))
         .route("/api/lock", post(set_lock).delete(clear_lock))
         .route("/api/packages", get(list_packages))
+        .route("/api/apps", get(list_apps))
+        .route("/api/apps/:package/icon", get(app_icon))
         .route("/api/rules", get(list_rules).post(create_rule))
         .route(
             "/api/rules/:package",
             get(get_rule).put(put_rule).delete(delete_rule),
         )
         .route("/api/rules/:package/grant", post(grant_rule))
-        // Nieznane `/api/*` nie trafia w fallback statyków (SPA).
+        // Unknown `/api/*` must not fall through to the static (SPA) fallback.
         .route("/api/*rest", any(api_not_found));
     if let Some(dir) = state.web_dir.clone() {
         let index = dir.join("index.html");
@@ -104,8 +112,8 @@ fn internal<E: std::fmt::Display>(e: E) -> StatusCode {
     StatusCode::INTERNAL_SERVER_ERROR
 }
 
-/// Middleware: sprawdza Bearer token dla `/api/*` poza `/api/pair*`.
-/// Preflight CORS (OPTIONS) zawsze przepuszczany — nie niesie tokenu.
+/// Middleware: checks the Bearer token for `/api/*` except `/api/pair*`.
+/// CORS preflight (OPTIONS) always passes — it carries no token.
 async fn require_token(State(state): State<AppState>, req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
     let public =
@@ -133,16 +141,16 @@ async fn require_token(State(state): State<AppState>, req: Request, next: Next) 
 }
 
 async fn health() -> Json<Value> {
-    Json(json!({ "status": "ok" }))
+    Json(json!({ "status": "ok", "service": "tvlatch", "api": API_REVISION, "ver": API_VERSION }))
 }
 
 async fn api_not_found() -> StatusCode {
     StatusCode::NOT_FOUND
 }
 
-// ---------- parowanie ----------
+// ---------- pairing ----------
 
-/// Symuluje ekran TV: generuje kod ważny 5 min.
+/// Simulates the TV screen: generates a code valid for 5 minutes.
 async fn pair_code(State(state): State<AppState>) -> Result<Json<Value>, StatusCode> {
     let conn = open(&state)?;
     let code = auth::gen_code();
@@ -160,7 +168,7 @@ struct PairRequest {
     code: String,
 }
 
-/// Konsumuje kod i wydaje token. 404 = nieznany kod, 410 = zużyty lub wygasły.
+/// Consumes a code and issues a token. 404 = unknown code, 410 = used or expired.
 async fn pair(
     State(state): State<AppState>,
     Json(body): Json<PairRequest>,
@@ -184,7 +192,7 @@ async fn pair(
 
 // ---------- status / live ----------
 
-/// Wspólny stan: blokada globalna, pierwszy plan, czas.
+/// Shared state: global lock, foreground app, time.
 fn snapshot(conn: &Connection, now: DateTime<Utc>) -> Result<Value, StatusCode> {
     let lock = read_lock(conn).map_err(internal)?;
     let locked = lock.until.is_some_and(|u| u > now);
@@ -205,16 +213,66 @@ async fn status(State(state): State<AppState>) -> Result<Json<Value>, StatusCode
     Ok(Json(snapshot(&conn, Utc::now())?))
 }
 
-/// Stan na żywo (polling). `no-store`, żeby przeglądarka i proxy nie trzymały starej odpowiedzi.
+/// A frame older than this many seconds is considered stale (CaptureService encodes ~1 fps).
+const CAPTURE_FRESH_SECS: i64 = 5;
+
+/// Screen capture state:
+/// - `no-consent`  – no frame has ever arrived (no consent or the service is not running),
+/// - `active`      – the last frame is fresher than `CAPTURE_FRESH_SECS`,
+/// - `warming-up`  – a frame exists but is old (starting up / encoding paused).
+fn capture_state(now: DateTime<Utc>) -> &'static str {
+    match frame_captured_at() {
+        None => "no-consent",
+        Some(ts) if now - ts < Duration::seconds(CAPTURE_FRESH_SECS) => "active",
+        Some(_) => "warming-up",
+    }
+}
+
+/// Live state (polling). `no-store` so browsers and proxies do not keep a stale response.
 async fn live(State(state): State<AppState>) -> Result<impl IntoResponse, StatusCode> {
     let conn = open(&state)?;
-    let mut v = snapshot(&conn, Utc::now())?;
+    let now = Utc::now();
+    let mut v = snapshot(&conn, now)?;
     v["guard_uptime"] = json!(START.get().map_or(0, |s| s.elapsed().as_secs()));
     v["a11y"] = Value::Null;
+    v["capture"] = json!(capture_state(now));
     Ok(([(header::CACHE_CONTROL, "no-store")], Json(v)))
 }
 
-// ---------- dziennik ----------
+/// The latest preview frame as JPEG. Every call renews the preview demand
+/// (CaptureService only encodes frames within that window). No frame => 503 with `reason`.
+async fn screenshot() -> Response {
+    let now = Utc::now();
+    mark_preview_request(now);
+    let unavailable = |reason: &str| {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(header::CACHE_CONTROL, "no-store")],
+            Json(json!({ "reason": reason })),
+        )
+            .into_response()
+    };
+    match frame_snapshot() {
+        None => unavailable("no-consent"),
+        Some((ts, _)) if now - ts >= Duration::seconds(CAPTURE_FRESH_SECS) => {
+            unavailable("warming-up")
+        }
+        Some((ts, bytes)) => (
+            [
+                (header::CACHE_CONTROL, "no-store".to_string()),
+                (
+                    axum::http::HeaderName::from_static("x-captured-at"),
+                    db::rfc3339(ts),
+                ),
+                (header::CONTENT_TYPE, "image/jpeg".to_string()),
+            ],
+            bytes,
+        )
+            .into_response(),
+    }
+}
+
+// ---------- event log ----------
 
 #[derive(Deserialize)]
 struct EventsQuery {
@@ -230,7 +288,7 @@ async fn list_events(
     Ok(Json(db::list_events(&conn, limit).map_err(internal)?))
 }
 
-// ---------- blokada globalna ----------
+// ---------- global lock ----------
 
 #[derive(Deserialize)]
 struct LockRequest {
@@ -252,22 +310,68 @@ async fn set_lock(
     ))
 }
 
-/// Idempotentne: brak blokady to nadal 204.
+/// Idempotent: no lock is still 204.
 async fn clear_lock(State(state): State<AppState>) -> Result<StatusCode, StatusCode> {
     let conn = open(&state)?;
     db::delete_global(&conn, LOCK_KEY).map_err(internal)?;
     Ok(StatusCode::NO_CONTENT)
 }
 
-// ---------- pakiety ----------
+// ---------- packages ----------
 
-/// Pakiety znane agentowi (bez pełnej listy z PackageManager, patrz komentarz u góry).
+/// Packages known to the agent (see the note at the top of this file).
 async fn list_packages(State(state): State<AppState>) -> Result<Json<Vec<String>>, StatusCode> {
     let conn = open(&state)?;
     let fg = read_foreground(&conn).map_err(internal)?;
     let pkgs =
         db::known_packages(&conn, fg.as_ref().map(|f| f.package.as_str())).map_err(internal)?;
     Ok(Json(pkgs))
+}
+
+// ---------- launcher apps ----------
+
+#[derive(Serialize)]
+struct AppListItem {
+    package: String,
+    label: String,
+    tv: bool,
+    /// Icon URL, or `null` when the app has no icon.
+    icon: Option<String>,
+}
+
+/// Launcher app list (icons as URLs only, no BLOBs in the response).
+async fn list_apps(State(state): State<AppState>) -> Result<Json<Vec<AppListItem>>, StatusCode> {
+    let conn = open(&state)?;
+    let rows = db::list_apps(&conn).map_err(internal)?;
+    let items = rows
+        .into_iter()
+        .map(|r| AppListItem {
+            icon: r.has_icon.then(|| format!("/api/apps/{}/icon", r.package)),
+            package: r.package,
+            label: r.label,
+            tv: r.is_tv,
+        })
+        .collect();
+    Ok(Json(items))
+}
+
+/// App icon as PNG; 404 when the package or icon is missing.
+async fn app_icon(
+    State(state): State<AppState>,
+    Path(package): Path<String>,
+) -> Result<Response, StatusCode> {
+    let conn = open(&state)?;
+    let Some(png) = db::get_app_icon(&conn, &package).map_err(internal)? else {
+        return Err(StatusCode::NOT_FOUND);
+    };
+    Ok((
+        [
+            (header::CONTENT_TYPE, "image/png"),
+            (header::CACHE_CONTROL, "public,max-age=86400"),
+        ],
+        png,
+    )
+        .into_response())
 }
 
 // ---------- rules CRUD ----------
@@ -300,7 +404,7 @@ async fn get_rule(
     }
 }
 
-/// Upsert pod ścieżką `:package`. `package` w body musi się zgadzać ze ścieżką.
+/// Upsert at `:package`. `package` in the body must match the path.
 async fn put_rule(
     State(state): State<AppState>,
     Path(package): Path<String>,
@@ -323,14 +427,14 @@ async fn delete_rule(
     Ok(StatusCode::NO_CONTENT)
 }
 
-// ---------- granty ----------
+// ---------- grants ----------
 
 #[derive(Deserialize)]
 struct GrantRequest {
     minutes: u32,
 }
 
-/// Dodaje minuty do dziennego limitu pakietu na dziś (UTC). Wymaga istniejącej reguły.
+/// Adds minutes to the package's daily limit for today (UTC). Requires an existing rule.
 async fn grant_rule(
     State(state): State<AppState>,
     Path(package): Path<String>,

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">TvLatch Guard vigila la app en primer plano y la bloquea cuando lo dicen las reglas.</string>
+    <string name="main_pairing_qr_desc">Código QR de emparejamiento</string>
+    <string name="main_start_guard">Iniciar GuardService</string>
+    <string name="main_show_pairing_code">Mostrar código de emparejamiento</string>
+    <string name="main_refresh_status_rules">Actualizar estado / reglas</string>
+    <string name="main_enable_preview">Activar vista previa de pantalla</string>
+    <string name="main_guard_starting">GuardService: iniciando…</string>
+    <string name="main_error">Error: %1$s</string>
+    <string name="main_pairing_code">Código de emparejamiento: %1$s</string>
+    <string name="main_pairing_code_no_lan">Código de emparejamiento: %1$s (sin dirección LAN: QR no disponible)</string>
+    <string name="main_native_missing">Falta la biblioteca nativa (.so)</string>
+    <string name="main_status">Estado: %1$s</string>
+    <string name="main_rules">Reglas:\n%1$s</string>
+    <string name="lock_title">Bloqueado por TvLatch</string>
+    <string name="lock_package">Paquete: %1$s</string>
+    <string name="lock_back_to_launcher">Volver al lanzador</string>
+    <string name="a11y_blocked_toast">Bloqueado por TvLatch: %1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard activo</string>
+    <string name="capture_channel_name">Vista previa de TvLatch</string>
+    <string name="capture_notif_title">Vista previa de pantalla de TvLatch</string>
+    <string name="capture_notif_waiting">Esperando consentimiento de vista previa</string>
+    <string name="capture_notif_active">Vista previa de pantalla activa</string>
+    <string name="consent_off">La vista previa de pantalla está desactivada</string>
+    <string name="consent_enable">Activar vista previa</string>
+    <string name="consent_denied">Permiso de captura de pantalla denegado</string>
+    <string name="consent_active">Vista previa de pantalla activa (consentimiento para esta sesión)</string>
+    <string name="lock_enter_code_hint">Introduce el código de emparejamiento de la pantalla de TvLatch</string>
+    <string name="lock_pairing_code_hint">Código de emparejamiento</string>
+    <string name="lock_unlock_tv">Desbloquear TV</string>
+    <string name="lock_unlock_app">Desbloquear esta app</string>
+    <string name="lock_no_app">Este bloqueo no tiene app que desbloquear. Usa Desbloquear TV.</string>
+    <string name="lock_starting">TvLatch aún se está iniciando. Inténtalo de nuevo.</string>
+    <string name="lock_check_failed">No se pudo comprobar el código. Inténtalo de nuevo.</string>
+    <string name="lock_bad_code">Introduce el código de emparejamiento de 6 dígitos.</string>
+    <string name="lock_unknown_code">Ese código de emparejamiento no es válido.</string>
+    <string name="lock_used_expired">Ese código ya se usó o caducó.</string>
+    <string name="lock_unlock_failed">No se pudo desbloquear (%1$s).</string>
+</resources>

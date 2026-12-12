@@ -11,16 +11,16 @@ import android.widget.Toast
 import java.time.Instant
 
 /**
- * Egzekucja blokad na pierwszym planie.
+ * Enforces blocks on the foreground app.
  *
- * Wyjatki od egzekucji (wszystkie, jakie istnieja):
- *  - wlasny pakiet `com.tvlatch.guard` (LockOverlayActivity + MainActivity z ustawieniami/parowaniem);
- *    bez tego overlay blokowalby samego siebie.
+ * Exceptions from enforcement (the complete list):
+ *  - our own package `com.tvlatch.guard` (LockOverlayActivity + MainActivity with settings/pairing);
+ *    without it the overlay would block itself.
  *
- * Launcher (`com.gathin.tvhome`, LEANBACK_LAUNCHER) NIE jest wyjatkiem: przy aktywnym global-lock
- * Rust (`core/src/eval.rs`, `is_package_allowed`) zwraca `allowed=false` dla kazdego pakietu,
- * wiec launcher dostaje overlay tak samo jak inne apki. Overlay nad launcherem jest dopuszczalny,
- * bo przycisk "Wroc do launchera" i tak wraca na launcher, a ten znow trafia w overlay.
+ * The launcher (`com.gathin.tvhome`, LEANBACK_LAUNCHER) is NOT an exception: with an active global lock
+ * Rust (`core/src/eval.rs`, `is_package_allowed`) returns `allowed=false` for every package,
+ * so the launcher gets the overlay like any other app. An overlay over the launcher is acceptable,
+ * because "Back to launcher" returns to the launcher anyway, which hits the overlay again.
  */
 class GuardAccessibilityService : AccessibilityService() {
 
@@ -29,43 +29,43 @@ class GuardAccessibilityService : AccessibilityService() {
         private const val BLOCK_DEBOUNCE_MS = 2000L
 
         /**
-         * Diagnostyka wyscigu: true = przed overlayem cofamy apke GLOBAL_ACTION_HOME (wg briefu);
-         * false = sam start overlaya, bez HOME (do porownania czasow).
+         * Race diagnostics: true = send the app away with GLOBAL_ACTION_HOME before the overlay;
+         * false = start the overlay only, without HOME (to compare timings).
          *
-         * Zostawione na FALSE - swiadomie. Pomiar (Netflix, Android 9 / API 28, TV):
-         *  - z HOME: mediana ~575 ms, 4/6 pomiarow < 1 s (cold start ~2 s);
-         *  - bez HOME: 0/3 pomiarow < 1 s.
-         * Czas pokazania overlaya to twarde ~0.5-2.5 s (start Activity z tla na Android 9),
-         * wiec cel < 1 s nie jest gwarantowany ani tak, ani tak. HOME nie poprawia wyniku,
-         * a dodaje mruganie launchera. Nie zmieniac bez nowego pomiaru.
+         * Left FALSE on purpose. Measurement (Netflix, Android 9 / API 28, TV):
+         *  - with HOME: median ~575 ms, 4/6 measurements < 1 s (cold start ~2 s);
+         *  - without HOME: 0/3 measurements < 1 s.
+         * Overlay display time is a hard ~0.5-2.5 s (starting an Activity from the background on Android 9),
+         * so the < 1 s target is not guaranteed either way. HOME does not improve the result
+         * and adds launcher flicker. Do not change without a new measurement.
          */
         private const val PRE_HOME = false
 
-        /** Co tyle ms ponawiamy start overlaya, dopoki overlay nie zostanie wznowiony. */
+        /** Retry interval for starting the overlay until it is resumed. */
         private const val OVERLAY_RETRY_MS = 120L
 
-        /** Limit czasu na pokazanie overlaya po decyzji blocked. */
+        /** Time limit for showing the overlay after a blocked decision. */
         private const val OVERLAY_DEADLINE_MS = 2000L
 
         /**
-         * Okres ponownego sprawdzenia pierwszego planu. Lock moze zostac ustawiony, gdy apka
-         * juz stoi na ekranie - wtedy nie ma TYPE_WINDOW_STATE_CHANGED, wiec sami pytamy.
+         * Foreground recheck period. A lock may be set while an app is already on screen -
+         * then there is no TYPE_WINDOW_STATE_CHANGED, so we ask ourselves.
          */
         private const val FOREGROUND_RECHECK_MS = 1000L
     }
 
-    /** pakiet -> uptimeMillis ostatniej decyzji blocked dla tego pakietu */
+    /** package -> uptimeMillis of the last blocked decision for that package */
     private val lastBlockedAt = HashMap<String, Long>()
 
-    /** Pakiet na pierwszym planie wg ostatniego TYPE_WINDOW_STATE_CHANGED. */
+    /** Foreground package according to the last TYPE_WINDOW_STATE_CHANGED. */
     private var foregroundPkg: String? = null
 
-    /** Trwajacy start overlaya (retry az do onResume overlaya). */
+    /** Overlay start in progress (retried until the overlay's onResume). */
     private var pendingOverlay: PendingOverlay? = null
 
     private class PendingOverlay(val pkg: String, val startedAt: Long, val resumesBefore: Int)
 
-    /** Wszystko na main thread, wiec bez synchronizacji. */
+    /** Everything runs on the main thread, so no synchronization. */
     private val handler = Handler(Looper.getMainLooper())
 
     private val overlayRetry = Runnable { attemptOverlay() }
@@ -86,7 +86,7 @@ class GuardAccessibilityService : AccessibilityService() {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         foregroundPkg = pkg
-        // Zliczanie czasu foreground - dla KAZDEGO pakietu, takze wlasnego.
+        // Foreground time accounting - for EVERY package, including our own.
         try {
             NativeBridge.nativeNoteForeground(pkg, Instant.now().toString())
         } catch (e: UnsatisfiedLinkError) {
@@ -94,14 +94,14 @@ class GuardAccessibilityService : AccessibilityService() {
         } catch (e: Exception) {
             Log.e(TAG, "nativeNoteForeground failed for $pkg", e)
         }
-        if (pkg == packageName) return // wlasny UI przepuszczamy (patrz KDoc klasy)
+        if (pkg == packageName) return // our own UI passes (see the class KDoc)
         enforce(pkg, "event")
     }
 
     /**
-     * Decyzja Rusta dla pakietu; przy blocked: cofniecie apki (HOME) i overlay.
-     * Debounce sprawdzany PRZED eval, zeby nie zapisywac kolejnych odmow do dziennika
-     * przy powtarzajacych sie eventach lub recheckach tej samej apki.
+     * Asks Rust for a decision; when blocked: send the app away (HOME) and show the overlay.
+     * Debounce is checked BEFORE eval so repeated events or rechecks of the same app
+     * do not write more denials to the log.
      */
     private fun enforce(pkg: String, source: String) {
         val now = SystemClock.uptimeMillis()
@@ -113,20 +113,20 @@ class GuardAccessibilityService : AccessibilityService() {
         val verdict = try {
             NativeBridge.nativeEval(pkg, Instant.now().toString())
         } catch (e: UnsatisfiedLinkError) {
-            return // .so jeszcze nie wgrane
+            return // .so not loaded yet
         } catch (e: Exception) {
             Log.e(TAG, "nativeEval failed for $pkg", e)
             return
         }
-        // Kontrakt JSON z Rusta: {"allowed":bool,"reason":String}
+        // JSON contract from Rust: {"allowed":bool,"reason":String}
         if (!verdict.contains("\"allowed\":false")) return
         lastBlockedAt[pkg] = now
         Log.i(TAG, "blocked $pkg ($source): $verdict")
-        Toast.makeText(this, "Zablokowane przez TvLatch: $pkg", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, getString(R.string.a11y_blocked_toast, pkg), Toast.LENGTH_LONG).show()
         showOverlay(pkg)
     }
 
-    /** Najpierw cofamy apke na tlo (HOME, jesli PRE_HOME), potem pokazujemy overlay i ponawiamy start do onResume. */
+    /** First send the app to the background (HOME, if PRE_HOME), then show the overlay and retry until onResume. */
     private fun showOverlay(pkg: String) {
         if (PRE_HOME) performGlobalAction(GLOBAL_ACTION_HOME)
         handler.removeCallbacks(overlayRetry)

@@ -1,7 +1,7 @@
 {
   "name": "TvLatch",
   "short_name": "TvLatch",
-  "description": "Kontrola rodzicielska Android TV",
+  "description": "Android TV parental control",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

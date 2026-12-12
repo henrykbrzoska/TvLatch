@@ -1,8 +1,8 @@
-//! Warstwa SQLite agenta (etap 2).
+//! Agent SQLite layer.
 //!
-//! `init_db` otwiera plik (lub `:memory:`) i tworzy schemat idempotentnie.
-//! Funkcje pomocnicze przyjmują `&Connection`, więc API otwiera połączenie
-//! per request, a testy używają `:memory:`.
+//! `init_db` opens the file (or `:memory:`) and creates the schema idempotently.
+//! Helpers take `&Connection`, so the API opens a connection per request
+//! and tests use `:memory:`.
 
 use chrono::{DateTime, SecondsFormat, Utc};
 use rusqlite::types::Type;
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS usage (
     seconds INTEGER NOT NULL,
     PRIMARY KEY(package, day)
 );
--- Dziennik zdarzeń (etap 4): zapisywany przy każdym eval z allowed=false.
+-- Event log: written on every eval with allowed=false.
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY,
     ts TEXT NOT NULL,
@@ -45,27 +45,35 @@ CREATE TABLE IF NOT EXISTS events (
     reason TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
--- Granty (etap 4): dodatkowe minuty do dziennego limitu danego pakietu w danym dniu.
--- Osobna tabela zamiast ujemnego offsetu w `usage`, bo `usage` ma wartości >= 0.
+-- Grants: extra minutes added to a package's daily limit on a given day.
+-- A separate table instead of a negative offset in `usage`, because `usage` holds values >= 0.
 CREATE TABLE IF NOT EXISTS grants (
     package TEXT NOT NULL,
     day TEXT NOT NULL,
     minutes INTEGER NOT NULL,
     PRIMARY KEY(package, day)
 );
+-- TV launcher apps (pushed by Kotlin via `nativeSetApps`). Icon = PNG, NULL when missing.
+CREATE TABLE IF NOT EXISTS apps (
+    package TEXT PRIMARY KEY,
+    label TEXT,
+    icon BLOB,
+    is_tv INTEGER NOT NULL DEFAULT 0,
+    updated TEXT
+);
 ";
 
-/// Klucz w `globals` z końcem globalnej blokady (RFC3339, UTC). Brak wpisu = brak blokady.
+/// `globals` key holding the end of the global lock (RFC3339, UTC). No entry = not locked.
 pub const LOCK_KEY: &str = "lock_until";
 
-/// Otwiera bazę (plik albo `:memory:`) i tworzy tabele, jeśli ich brak.
+/// Opens the database (file or `:memory:`) and creates missing tables.
 pub fn init_db(path: &str) -> Result<Connection> {
     let conn = Connection::open(path)?;
     conn.execute_batch(SCHEMA)?;
     Ok(conn)
 }
 
-/// RFC3339 w UTC, stała szerokość (sekundy) — bezpieczne porównanie leksykograficzne.
+/// RFC3339 in UTC with fixed width (seconds) — safe for lexicographic comparison.
 pub fn rfc3339(t: DateTime<Utc>) -> String {
     t.to_rfc3339_opts(SecondsFormat::Secs, true)
 }
@@ -93,7 +101,7 @@ fn mode_from_str(s: &str) -> Option<AppMode> {
 
 // ---------- rules ----------
 
-/// Wstawia albo aktualizuje regułę dla pakietu.
+/// Inserts or updates the rule for a package.
 pub fn upsert_rule(conn: &Connection, p: &AppPolicy) -> Result<()> {
     let schedule_json = serde_json::to_string(&p.schedule).map_err(|e| conv_err(3, e))?;
     conn.execute(
@@ -139,7 +147,7 @@ pub fn get_rule(conn: &Connection, package: &str) -> Result<Option<AppPolicy>> {
     .optional()
 }
 
-/// Lista reguł posortowana po nazwie pakietu.
+/// Rules sorted by package name.
 pub fn list_rules(conn: &Connection) -> Result<Vec<AppPolicy>> {
     let mut stmt = conn.prepare(
         "SELECT package, mode, daily_minutes, schedule_json FROM rules ORDER BY package",
@@ -148,7 +156,7 @@ pub fn list_rules(conn: &Connection) -> Result<Vec<AppPolicy>> {
     rows.collect()
 }
 
-/// Usuwa regułę. Zwraca `true`, jeśli coś usunięto.
+/// Deletes a rule. Returns `true` if something was deleted.
 pub fn delete_rule(conn: &Connection, package: &str) -> Result<bool> {
     let n = conn.execute("DELETE FROM rules WHERE package = ?1", params![package])?;
     Ok(n > 0)
@@ -156,8 +164,8 @@ pub fn delete_rule(conn: &Connection, package: &str) -> Result<bool> {
 
 // ---------- pairings ----------
 
-/// Zapisuje kod parowania wraz z tokenem, który zostanie wydany po konsumpcji.
-/// Ponowne użycie tego samego kodu nadpisuje poprzedni wpis.
+/// Stores a pairing code together with the token issued when it is consumed.
+/// Reusing the same code overwrites the previous entry.
 pub fn create_pairing(
     conn: &Connection,
     code: &str,
@@ -172,9 +180,9 @@ pub fn create_pairing(
     Ok(())
 }
 
-/// Jednorazowo konsumuje kod: tylko jeśli nieużyty i nie wygasł.
-/// Atomowe (jeden UPDATE ... RETURNING), więc dwa równoległe żądania
-/// nie dostaną tokenu dwukrotnie.
+/// Consumes a code once: only if unused and not expired.
+/// Atomic (a single UPDATE ... RETURNING), so two concurrent requests
+/// never both get the token.
 pub fn consume_pairing(conn: &Connection, code: &str) -> Result<Option<String>> {
     let now = rfc3339(Utc::now());
     conn.query_row(
@@ -187,8 +195,8 @@ pub fn consume_pairing(conn: &Connection, code: &str) -> Result<Option<String>> 
     .optional()
 }
 
-/// Stan kodu bez konsumpcji: `(expires_at, used)`, `None` gdy kod nie istnieje.
-/// Służy do rozróżnienia 404 (nieznany) od 410 (zużyty lub wygasły).
+/// Code state without consuming it: `(expires_at, used)`, `None` if the code does not exist.
+/// Used to tell 404 (unknown) from 410 (used or expired).
 pub fn pairing_status(conn: &Connection, code: &str) -> Result<Option<(String, bool)>> {
     conn.query_row(
         "SELECT expires_at, used FROM pairings WHERE code = ?1",
@@ -241,9 +249,9 @@ pub fn delete_global(conn: &Connection, key: &str) -> Result<bool> {
     Ok(n > 0)
 }
 
-// ---------- events (dziennik) ----------
+// ---------- events (log) ----------
 
-/// Wpis dziennika zwracany przez `GET /api/events`.
+/// Log entry returned by `GET /api/events`.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct EventRow {
     pub ts: String,
@@ -252,7 +260,7 @@ pub struct EventRow {
     pub reason: String,
 }
 
-/// Dopisuje zdarzenie (np. `verdict = "blocked"`, `reason = "daily-limit"`).
+/// Appends an event (e.g. `verdict = "blocked"`, `reason = "daily-limit"`).
 pub fn insert_event(
     conn: &Connection,
     ts: &str,
@@ -267,7 +275,7 @@ pub fn insert_event(
     Ok(())
 }
 
-/// Ostatnie `limit` zdarzeń, najnowsze pierwsze (po `id`, czyli kolejności zapisu).
+/// The last `limit` events, newest first (by `id`, i.e. insertion order).
 pub fn list_events(conn: &Connection, limit: u32) -> Result<Vec<EventRow>> {
     let mut stmt =
         conn.prepare("SELECT ts, package, verdict, reason FROM events ORDER BY id DESC LIMIT ?1")?;
@@ -284,7 +292,7 @@ pub fn list_events(conn: &Connection, limit: u32) -> Result<Vec<EventRow>> {
 
 // ---------- grants ----------
 
-/// Dodaje `minutes` do grantu pakietu na dzień `day` (UTC). Sumuje się z poprzednimi.
+/// Adds `minutes` to the package's grant for day `day` (UTC). Adds up with earlier grants.
 pub fn add_grant(conn: &Connection, package: &str, day: &str, minutes: u32) -> Result<u32> {
     conn.execute(
         "INSERT INTO grants (package, day, minutes) VALUES (?1, ?2, ?3)
@@ -295,7 +303,7 @@ pub fn add_grant(conn: &Connection, package: &str, day: &str, minutes: u32) -> R
     get_grant_minutes(conn, package, day)
 }
 
-/// Suma grantów pakietu na dzień `day`; 0, gdy brak.
+/// Total grants for the package on day `day`; 0 when none.
 pub fn get_grant_minutes(conn: &Connection, package: &str, day: &str) -> Result<u32> {
     let m: Option<i64> = conn
         .query_row(
@@ -307,10 +315,78 @@ pub fn get_grant_minutes(conn: &Connection, package: &str, day: &str) -> Result<
     Ok(u32::try_from(m.unwrap_or(0)).unwrap_or(u32::MAX))
 }
 
-// ---------- pakiety znane agentowi ----------
+// ---------- apps (TV launcher) ----------
 
-/// Pakiety, o których agent coś wie: mają regułę, zużycie, grant lub są na pierwszym planie.
-/// Pełnej listy zainstalowanych aplikacji nie zwracamy (patrz komentarz w api.rs `/api/packages`).
+/// A launcher app, stored by `nativeSetApps`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AppRecord {
+    pub package: String,
+    pub label: String,
+    /// PNG; `None` = no icon (stored as NULL).
+    pub icon: Option<Vec<u8>>,
+    pub is_tv: bool,
+}
+
+/// App list row (without the icon BLOB; the icon is fetched separately).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AppRow {
+    pub package: String,
+    pub label: String,
+    pub is_tv: bool,
+    pub has_icon: bool,
+}
+
+/// Replaces the whole `apps` table with a new list (DELETE + INSERT in one transaction).
+/// Duplicate packages in the input: the last one wins (INSERT OR REPLACE).
+pub fn replace_apps(conn: &Connection, apps: &[AppRecord]) -> Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    tx.execute("DELETE FROM apps", [])?;
+    let now = rfc3339(Utc::now());
+    {
+        let mut stmt = tx.prepare(
+            "INSERT OR REPLACE INTO apps (package, label, icon, is_tv, updated)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+        )?;
+        for a in apps {
+            stmt.execute(params![a.package, a.label, a.icon, a.is_tv as i64, now])?;
+        }
+    }
+    tx.commit()
+}
+
+/// Apps sorted by label (case-insensitive).
+pub fn list_apps(conn: &Connection) -> Result<Vec<AppRow>> {
+    let mut stmt = conn.prepare(
+        "SELECT package, COALESCE(label, package), is_tv, icon IS NOT NULL
+         FROM apps ORDER BY COALESCE(label, package) COLLATE NOCASE, package",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(AppRow {
+            package: r.get(0)?,
+            label: r.get(1)?,
+            is_tv: r.get::<_, i64>(2)? != 0,
+            has_icon: r.get::<_, i64>(3)? != 0,
+        })
+    })?;
+    rows.collect()
+}
+
+/// App icon as PNG; `None` when the package or the icon is missing.
+pub fn get_app_icon(conn: &Connection, package: &str) -> Result<Option<Vec<u8>>> {
+    let icon: Option<Option<Vec<u8>>> = conn
+        .query_row(
+            "SELECT icon FROM apps WHERE package = ?1",
+            params![package],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(icon.flatten())
+}
+
+// ---------- packages known to the agent ----------
+
+/// Packages the agent knows something about: they have a rule, usage, a grant or are in the
+/// foreground. The full installed-app list is served by `/api/apps` instead.
 pub fn known_packages(conn: &Connection, fg_pkg: Option<&str>) -> Result<Vec<String>> {
     let mut stmt = conn.prepare(
         "SELECT package FROM rules
@@ -332,8 +408,8 @@ pub fn known_packages(conn: &Connection, fg_pkg: Option<&str>) -> Result<Vec<Str
 
 // ---------- usage ----------
 
-/// Dopisuje `seconds` do zużycia pakietu w dniu `day` (`YYYY-MM-DD`, UTC).
-/// UPSERT sumujący: kolejne wywołania dla tego samego klucza się sumują.
+/// Adds `seconds` to the package's usage on day `day` (`YYYY-MM-DD`, UTC).
+/// Summing UPSERT: repeated calls for the same key add up.
 pub fn add_usage(conn: &Connection, package: &str, day: &str, seconds: u64) -> Result<()> {
     let secs = i64::try_from(seconds).map_err(|e| conv_err(2, e))?;
     conn.execute(
@@ -345,7 +421,7 @@ pub fn add_usage(conn: &Connection, package: &str, day: &str, seconds: u64) -> R
     Ok(())
 }
 
-/// Zużycie pakietu w dniu `day` (UTC) w sekundach; 0, gdy brak wpisu.
+/// Package usage on day `day` (UTC) in seconds; 0 when there is no entry.
 pub fn get_usage_seconds(conn: &Connection, package: &str, day: &str) -> Result<u64> {
     let secs: Option<i64> = conn
         .query_row(
@@ -392,10 +468,10 @@ mod tests {
 
         let all = list_rules(&conn).unwrap();
         assert_eq!(all.len(), 2);
-        assert_eq!(all[0].package, "com.a.app"); // posortowane po pakiecie
-        assert_eq!(all[0], limited); // harmonogram przechodzi round-trip JSON
+        assert_eq!(all[0].package, "com.a.app"); // sorted by package
+        assert_eq!(all[0], limited); // the schedule round-trips through JSON
 
-        // upsert nadpisuje istniejącą regułę
+        // upsert overwrites an existing rule
         upsert_rule(&conn, &policy("com.a.app", AppMode::Allow, 0)).unwrap();
         let got = get_rule(&conn, "com.a.app").unwrap().unwrap();
         assert_eq!(got.mode, AppMode::Allow);
@@ -430,7 +506,7 @@ mod tests {
         create_pairing(&conn, "654321", "tok-2", Utc::now() - Duration::minutes(1)).unwrap();
 
         assert_eq!(consume_pairing(&conn, "654321").unwrap(), None);
-        // wygasły, nieużyty: status istnieje, used = false
+        // expired, unused: the status exists, used = false
         let (_, used) = pairing_status(&conn, "654321").unwrap().unwrap();
         assert!(!used);
     }
@@ -479,7 +555,7 @@ mod tests {
             let conn = init_db(&path_s).unwrap();
             add_usage(&conn, "com.a", "2026-01-05", 60).unwrap();
         }
-        // ponowne otwarcie nie kasuje danych ani nie wywala się na CREATE TABLE
+        // reopening neither wipes data nor fails on CREATE TABLE
         let conn = init_db(&path_s).unwrap();
         assert_eq!(get_usage_seconds(&conn, "com.a", "2026-01-05").unwrap(), 60);
         drop(conn);
@@ -539,6 +615,46 @@ mod tests {
         assert_eq!(add_grant(&conn, "com.a", "2026-01-05", 10).unwrap(), 25);
         assert_eq!(get_grant_minutes(&conn, "com.a", "2026-01-06").unwrap(), 0);
         assert_eq!(get_grant_minutes(&conn, "com.b", "2026-01-05").unwrap(), 0);
+    }
+
+    #[test]
+    fn apps_replace_list_and_icon() {
+        let conn = mem();
+        assert!(list_apps(&conn).unwrap().is_empty());
+
+        let rec = |pkg: &str, label: &str, icon: Option<Vec<u8>>, tv: bool| AppRecord {
+            package: pkg.into(),
+            label: label.into(),
+            icon,
+            is_tv: tv,
+        };
+        replace_apps(
+            &conn,
+            &[
+                rec("com.b", "beta", Some(vec![1, 2, 3]), false),
+                rec("com.a", "Alpha", None, true),
+            ],
+        )
+        .unwrap();
+
+        let list = list_apps(&conn).unwrap();
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].package, "com.a"); // "Alpha" before "beta" (case-insensitive)
+        assert!(list[0].is_tv);
+        assert!(!list[0].has_icon);
+        assert_eq!(list[1].package, "com.b");
+        assert!(list[1].has_icon);
+
+        assert_eq!(get_app_icon(&conn, "com.b").unwrap(), Some(vec![1, 2, 3]));
+        assert_eq!(get_app_icon(&conn, "com.a").unwrap(), None);
+        assert_eq!(get_app_icon(&conn, "com.none").unwrap(), None);
+
+        // replace = full swap, old entries disappear
+        replace_apps(&conn, &[rec("com.c", "", None, false)]).unwrap();
+        let list = list_apps(&conn).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].label, ""); // replacing an empty label with the package is done in the JNI layer
+        assert_eq!(get_app_icon(&conn, "com.b").unwrap(), None);
     }
 
     #[test]

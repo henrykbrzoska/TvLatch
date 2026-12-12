@@ -2,26 +2,29 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TvSwitcher } from './views/paired-tv/tv-switcher';
 import { TvApiService } from './core/tv-api.service';
+import { LanguagePicker } from './i18n/language-picker';
+import { Tpipe } from './i18n/i18n.service';
 
-/** Powłoka PC: nawigacja + przełącznik TV (PairedTv + kropka /health). */
+/** PC shell: navigation + TV switcher (PairedTv + /health dot) + language picker. */
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TvSwitcher],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TvSwitcher, LanguagePicker, Tpipe],
   template: `
     <header class="top">
-      <h1>TvLatch PC</h1>
+      <h1>{{ 'app.title' | t }}</h1>
       <nav>
-        <a routerLink="/status" routerLinkActive="on">Status</a>
-        <a routerLink="/apps" routerLinkActive="on">Apki</a>
-        <a routerLink="/schedules" routerLinkActive="on">Harmonogramy</a>
-        <a routerLink="/journal" routerLinkActive="on">Dziennik</a>
-        <a routerLink="/pair" routerLinkActive="on">Parowanie</a>
-        <a routerLink="/tvs" routerLinkActive="on">Telewizory</a>
+        <a routerLink="/status" routerLinkActive="on">{{ 'nav.status' | t }}</a>
+        <a routerLink="/apps" routerLinkActive="on">{{ 'nav.apps' | t }}</a>
+        <a routerLink="/schedules" routerLinkActive="on">{{ 'nav.schedules' | t }}</a>
+        <a routerLink="/journal" routerLinkActive="on">{{ 'nav.journal' | t }}</a>
+        <a routerLink="/pair" routerLinkActive="on">{{ 'nav.pair' | t }}</a>
+        <a routerLink="/tvs" routerLinkActive="on">{{ 'nav.tvs' | t }}</a>
       </nav>
       <tv-switcher />
+      <language-picker />
       @if (tv.isPaired()) {
-        <p><button type="button" (click)="tv.setActive(null)">Rozparuj (odznacz aktywny)</button></p>
+        <p><button type="button" (click)="tv.setActive(null)">{{ 'shell.unpair' | t }}</button></p>
       }
     </header>
     <main class="shell">

@@ -1,21 +1,21 @@
-TvLatch Guard — native .so placement (drugi agent buduje .so rownolegle).
+TvLatch Guard — native .so placement.
 
-Skopiuj zbudowane biblioteki do:
-  tv-agent/app/src/main/jniLibs/<ABI>/libtvlatch_agent.so
+Copy the built libraries to:
+  tv-agent/app/app/src/main/jniLibs/<ABI>/libtvlatch_agent.so
 
-Mapowanie triplet Rust -> ABI Android:
-  armv7-linux-androideabi      -> armeabi-v7a   (fizyczny TV, Android 9)
+Rust triplet -> Android ABI mapping:
+  armv7-linux-androideabi      -> armeabi-v7a   (physical TV, Android 9)
   aarch64-linux-android        -> arm64-v8a
-  x86_64-linux-android         -> x86_64        (emulator Television_1080p)
+  x86_64-linux-android         -> x86_64        (Television_1080p emulator)
 
-Zrodlo .so:
+.so source:
   tv-agent/rust/target/<triplet>/debug/libtvlatch_agent.so
 
-Przyklad (armv7 na fizyczny TV):
+Example (armv7 for a physical TV):
   copy tv-agent\rust\target\armv7-linux-androideabi\debug\libtvlatch_agent.so ^
-       tv-agent\app\src\main\jniLibs\armeabi-v7a\libtvlatch_agent.so
+       tv-agent\app\app\src\main\jniLibs\armeabi-v7a\libtvlatch_agent.so
 
-Gradle pakuje zawartosc jniLibs/<ABI>/ do APK automatycznie
-(sourceSets main.jniLibs.srcDirs w app/build.gradle.kts).
-Bez .so aplikacja zbuduje sie, ale NativeBridge rzuci
-UnsatisfiedLinkError przy System.loadLibrary("tvlatch_agent").
+Gradle packs the contents of jniLibs/<ABI>/ into the APK automatically
+(sourceSets main.jniLibs.srcDirs in app/build.gradle.kts).
+Without the .so the app still builds, but NativeBridge throws
+UnsatisfiedLinkError on System.loadLibrary("tvlatch_agent").

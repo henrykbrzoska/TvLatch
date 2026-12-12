@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">TvLatch Guard watches the foreground app and blocks it when the rules say so.</string>
+    <string name="main_pairing_qr_desc">Pairing QR code</string>
+    <string name="main_start_guard">Start GuardService</string>
+    <string name="main_show_pairing_code">Show pairing code</string>
+    <string name="main_refresh_status_rules">Refresh status / rules</string>
+    <string name="main_enable_preview">Enable screen preview</string>
+    <string name="main_guard_starting">GuardService: starting…</string>
+    <string name="main_error">Error: %1$s</string>
+    <string name="main_pairing_code">Pairing code: %1$s</string>
+    <string name="main_pairing_code_no_lan">Pairing code: %1$s (no LAN address — QR unavailable)</string>
+    <string name="main_native_missing">Native library (.so) missing</string>
+    <string name="main_status">Status: %1$s</string>
+    <string name="main_rules">Rules:\n%1$s</string>
+    <string name="lock_title">Blocked by TvLatch</string>
+    <string name="lock_package">Package: %1$s</string>
+    <string name="lock_back_to_launcher">Back to launcher</string>
+    <string name="lock_enter_code_hint">Enter the pairing code from the TvLatch screen</string>
+    <string name="lock_pairing_code_hint">Pairing code</string>
+    <string name="lock_unlock_tv">Unlock TV</string>
+    <string name="lock_unlock_app">Unlock this app</string>
+    <string name="lock_no_app">This block has no app to unlock. Use Unlock TV.</string>
+    <string name="lock_starting">TvLatch is still starting. Try again.</string>
+    <string name="lock_check_failed">Could not check the code. Try again.</string>
+    <string name="lock_bad_code">Enter the 6-digit pairing code.</string>
+    <string name="lock_unknown_code">That pairing code is not valid.</string>
+    <string name="lock_used_expired">That pairing code was already used or has expired.</string>
+    <string name="lock_unlock_failed">Could not unlock (%1$s).</string>
+    <string name="a11y_blocked_toast">Blocked by TvLatch: %1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard active</string>
+    <string name="capture_channel_name">TvLatch preview</string>
+    <string name="capture_notif_title">TvLatch screen preview</string>
+    <string name="capture_notif_waiting">Waiting for preview consent</string>
+    <string name="capture_notif_active">Screen preview active</string>
+    <string name="consent_off">Screen preview is off</string>
+    <string name="consent_enable">Enable preview</string>
+    <string name="consent_denied">Screen capture permission denied</string>
+    <string name="consent_active">Screen preview active (consent for this session)</string>
 </resources>

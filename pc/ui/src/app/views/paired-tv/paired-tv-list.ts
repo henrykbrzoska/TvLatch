@@ -2,12 +2,14 @@
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { PairedTvStore } from './paired-tv.store';
+import { Tpipe } from '../../i18n/i18n.service';
 
 @Component({
   selector: 'paired-tv-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Tpipe],
   template: `
-    <h2>{{ 'paired_tv.title.plural' }}</h2>
+    <h2>{{ 'paired_tv.title.plural' | t }}</h2>
 
     @if (store.pairedTvs.isLoading()) {
       <p>…</p>
@@ -17,9 +19,9 @@ import { PairedTvStore } from './paired-tv.store';
       <table>
         <thead>
           <tr>
-          <th>{{ 'paired_tv.name.label' }}</th>
-          <th>{{ 'paired_tv.address.label' }}</th>
-          <th>{{ 'paired_tv.token.label' }}</th>
+          <th>{{ 'paired_tv.name.label' | t }}</th>
+          <th>{{ 'paired_tv.address.label' | t }}</th>
+          <th>{{ 'paired_tv.token.label' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -30,7 +32,7 @@ import { PairedTvStore } from './paired-tv.store';
           <td>{{ row.token }}</td>
             </tr>
           } @empty {
-            <tr><td>{{ 'paired_tv.empty' }}</td></tr>
+            <tr><td>{{ 'paired_tv.empty' | t }}</td></tr>
           }
         </tbody>
       </table>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">TvLatch Guard überwacht die Vordergrund-App und blockiert sie, wenn die Regeln es sagen.</string>
+    <string name="main_pairing_qr_desc">QR-Code zur Kopplung</string>
+    <string name="main_start_guard">GuardService starten</string>
+    <string name="main_show_pairing_code">Kopplungscode anzeigen</string>
+    <string name="main_refresh_status_rules">Status / Regeln aktualisieren</string>
+    <string name="main_enable_preview">Bildschirmvorschau aktivieren</string>
+    <string name="main_guard_starting">GuardService: wird gestartet…</string>
+    <string name="main_error">Fehler: %1$s</string>
+    <string name="main_pairing_code">Kopplungscode: %1$s</string>
+    <string name="main_pairing_code_no_lan">Kopplungscode: %1$s (keine LAN-Adresse — QR nicht verfügbar)</string>
+    <string name="main_native_missing">Native Bibliothek (.so) fehlt</string>
+    <string name="main_status">Status: %1$s</string>
+    <string name="main_rules">Regeln:\n%1$s</string>
+    <string name="lock_title">Von TvLatch blockiert</string>
+    <string name="lock_package">Paket: %1$s</string>
+    <string name="lock_back_to_launcher">Zum Launcher zurück</string>
+    <string name="a11y_blocked_toast">Von TvLatch blockiert: %1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard aktiv</string>
+    <string name="capture_channel_name">TvLatch-Vorschau</string>
+    <string name="capture_notif_title">TvLatch-Bildschirmvorschau</string>
+    <string name="capture_notif_waiting">Warte auf Vorschau-Zustimmung</string>
+    <string name="capture_notif_active">Bildschirmvorschau aktiv</string>
+    <string name="consent_off">Bildschirmvorschau ist aus</string>
+    <string name="consent_enable">Vorschau aktivieren</string>
+    <string name="consent_denied">Bildschirmaufnahme abgelehnt</string>
+    <string name="consent_active">Bildschirmvorschau aktiv (Zustimmung für diese Sitzung)</string>
+    <string name="lock_enter_code_hint">Gib den Kopplungscode vom TvLatch-Bildschirm ein</string>
+    <string name="lock_pairing_code_hint">Kopplungscode</string>
+    <string name="lock_unlock_tv">TV entsperren</string>
+    <string name="lock_unlock_app">Diese App entsperren</string>
+    <string name="lock_no_app">Diese Sperre hat keine App zum Entsperren. Nutze TV entsperren.</string>
+    <string name="lock_starting">TvLatch startet noch. Versuche es erneut.</string>
+    <string name="lock_check_failed">Code konnte nicht geprüft werden. Versuche es erneut.</string>
+    <string name="lock_bad_code">Gib den 6-stelligen Kopplungscode ein.</string>
+    <string name="lock_unknown_code">Dieser Kopplungscode ist ungültig.</string>
+    <string name="lock_used_expired">Dieser Code wurde bereits verwendet oder ist abgelaufen.</string>
+    <string name="lock_unlock_failed">Entsperren nicht möglich (%1$s).</string>
+</resources>

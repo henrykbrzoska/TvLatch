@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">TvLatch Guard osserva l’app in primo piano e la blocca quando le regole lo dicono.</string>
+    <string name="main_pairing_qr_desc">Codice QR di associazione</string>
+    <string name="main_start_guard">Avvia GuardService</string>
+    <string name="main_show_pairing_code">Mostra codice di associazione</string>
+    <string name="main_refresh_status_rules">Aggiorna stato / regole</string>
+    <string name="main_enable_preview">Attiva anteprima schermo</string>
+    <string name="main_guard_starting">GuardService: avvio…</string>
+    <string name="main_error">Errore: %1$s</string>
+    <string name="main_pairing_code">Codice di associazione: %1$s</string>
+    <string name="main_pairing_code_no_lan">Codice di associazione: %1$s (nessun indirizzo LAN — QR non disponibile)</string>
+    <string name="main_native_missing">Libreria nativa (.so) mancante</string>
+    <string name="main_status">Stato: %1$s</string>
+    <string name="main_rules">Regole:\n%1$s</string>
+    <string name="lock_title">Bloccato da TvLatch</string>
+    <string name="lock_package">Pacchetto: %1$s</string>
+    <string name="lock_back_to_launcher">Torna al launcher</string>
+    <string name="a11y_blocked_toast">Bloccato da TvLatch: %1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard attivo</string>
+    <string name="capture_channel_name">Anteprima TvLatch</string>
+    <string name="capture_notif_title">Anteprima schermo TvLatch</string>
+    <string name="capture_notif_waiting">In attesa del consenso per l’anteprima</string>
+    <string name="capture_notif_active">Anteprima schermo attiva</string>
+    <string name="consent_off">L’anteprima schermo è disattivata</string>
+    <string name="consent_enable">Attiva anteprima</string>
+    <string name="consent_denied">Autorizzazione acquisizione schermo negata</string>
+    <string name="consent_active">Anteprima schermo attiva (consenso per questa sessione)</string>
+    <string name="lock_enter_code_hint">Inserisci il codice di associazione dallo schermo TvLatch</string>
+    <string name="lock_pairing_code_hint">Codice di associazione</string>
+    <string name="lock_unlock_tv">Sblocca TV</string>
+    <string name="lock_unlock_app">Sblocca questa app</string>
+    <string name="lock_no_app">Questo blocco non ha app da sbloccare. Usa Sblocca TV.</string>
+    <string name="lock_starting">TvLatch si sta ancora avviando. Riprova.</string>
+    <string name="lock_check_failed">Impossibile verificare il codice. Riprova.</string>
+    <string name="lock_bad_code">Inserisci il codice di associazione a 6 cifre.</string>
+    <string name="lock_unknown_code">Quel codice di associazione non è valido.</string>
+    <string name="lock_used_expired">Quel codice è già stato usato o è scaduto.</string>
+    <string name="lock_unlock_failed">Sblocco non riuscito (%1$s).</string>
+</resources>

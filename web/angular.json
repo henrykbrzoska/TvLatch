@@ -18,7 +18,8 @@
             "styles": ["src/styles.css"],
             "assets": [
               "src/manifest.webmanifest",
-              "src/icons"
+              "src/icons",
+              { "glob": "*.json", "input": "src/i18n", "output": "i18n" }
             ],
             "serviceWorker": "ngsw-config.json",
             "outputPath": "dist",
@@ -28,6 +29,12 @@
             "production": {
               "optimization": true,
               "serviceWorker": "ngsw-config.json"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "serviceWorker": false
             }
           },
           "defaultConfiguration": "production"
@@ -41,6 +48,9 @@
           "configurations": {
             "production": {
               "buildTarget": "tvlatch-web:build:production"
+            },
+            "development": {
+              "buildTarget": "tvlatch-web:build:development"
             }
           },
           "defaultConfiguration": "development"

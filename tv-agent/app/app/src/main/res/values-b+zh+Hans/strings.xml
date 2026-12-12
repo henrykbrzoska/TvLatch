@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">TvLatch Guard 会监控前台应用，并在规则要求时将其阻止。</string>
+    <string name="main_pairing_qr_desc">配对二维码</string>
+    <string name="main_start_guard">启动 GuardService</string>
+    <string name="main_show_pairing_code">显示配对代码</string>
+    <string name="main_refresh_status_rules">刷新状态 / 规则</string>
+    <string name="main_enable_preview">启用屏幕预览</string>
+    <string name="main_guard_starting">GuardService：正在启动…</string>
+    <string name="main_error">错误：%1$s</string>
+    <string name="main_pairing_code">配对代码：%1$s</string>
+    <string name="main_pairing_code_no_lan">配对代码：%1$s（无局域网地址 — 二维码不可用）</string>
+    <string name="main_native_missing">缺少原生库 (.so)</string>
+    <string name="main_status">状态：%1$s</string>
+    <string name="main_rules">规则：\n%1$s</string>
+    <string name="lock_title">已被 TvLatch 阻止</string>
+    <string name="lock_package">包名：%1$s</string>
+    <string name="lock_back_to_launcher">返回启动器</string>
+    <string name="a11y_blocked_toast">已被 TvLatch 阻止：%1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard 已启用</string>
+    <string name="capture_channel_name">TvLatch 预览</string>
+    <string name="capture_notif_title">TvLatch 屏幕预览</string>
+    <string name="capture_notif_waiting">等待预览授权</string>
+    <string name="capture_notif_active">屏幕预览已启用</string>
+    <string name="consent_off">屏幕预览已关闭</string>
+    <string name="consent_enable">启用预览</string>
+    <string name="consent_denied">屏幕捕获权限被拒绝</string>
+    <string name="consent_active">屏幕预览已启用（本次会话已授权）</string>
+    <string name="lock_enter_code_hint">请输入 TvLatch 屏幕上的配对代码</string>
+    <string name="lock_pairing_code_hint">配对代码</string>
+    <string name="lock_unlock_tv">解锁电视</string>
+    <string name="lock_unlock_app">解锁此应用</string>
+    <string name="lock_no_app">此锁定没有可解锁的应用。请使用“解锁电视”。</string>
+    <string name="lock_starting">TvLatch 仍在启动，请重试。</string>
+    <string name="lock_check_failed">无法验证代码，请重试。</string>
+    <string name="lock_bad_code">请输入 6 位配对代码。</string>
+    <string name="lock_unknown_code">该配对代码无效。</string>
+    <string name="lock_used_expired">该配对代码已使用或已过期。</string>
+    <string name="lock_unlock_failed">无法解锁（%1$s）。</string>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvLatch Guard</string>
+    <string name="a11y_description">TvLatch Guard surveille l’app au premier plan et la bloque quand les règles l’exigent.</string>
+    <string name="main_pairing_qr_desc">Code QR d’appairage</string>
+    <string name="main_start_guard">Démarrer GuardService</string>
+    <string name="main_show_pairing_code">Afficher le code d’appairage</string>
+    <string name="main_refresh_status_rules">Actualiser statut / règles</string>
+    <string name="main_enable_preview">Activer l’aperçu de l’écran</string>
+    <string name="main_guard_starting">GuardService : démarrage…</string>
+    <string name="main_error">Erreur : %1$s</string>
+    <string name="main_pairing_code">Code d’appairage : %1$s</string>
+    <string name="main_pairing_code_no_lan">Code d’appairage : %1$s (aucune adresse LAN — QR indisponible)</string>
+    <string name="main_native_missing">Bibliothèque native (.so) manquante</string>
+    <string name="main_status">Statut : %1$s</string>
+    <string name="main_rules">Règles :\n%1$s</string>
+    <string name="lock_title">Bloqué par TvLatch</string>
+    <string name="lock_package">Paquet : %1$s</string>
+    <string name="lock_back_to_launcher">Retour au lanceur</string>
+    <string name="a11y_blocked_toast">Bloqué par TvLatch : %1$s</string>
+    <string name="guard_channel_name">TvLatch Guard</string>
+    <string name="guard_notif_title">TvLatch Guard</string>
+    <string name="guard_notif_active">TvLatch Guard actif</string>
+    <string name="capture_channel_name">Aperçu TvLatch</string>
+    <string name="capture_notif_title">Aperçu de l’écran TvLatch</string>
+    <string name="capture_notif_waiting">En attente du consentement pour l’aperçu</string>
+    <string name="capture_notif_active">Aperçu de l’écran actif</string>
+    <string name="consent_off">L’aperçu de l’écran est désactivé</string>
+    <string name="consent_enable">Activer l’aperçu</string>
+    <string name="consent_denied">Autorisation de capture d’écran refusée</string>
+    <string name="consent_active">Aperçu de l’écran actif (consentement pour cette session)</string>
+    <string name="lock_enter_code_hint">Saisissez le code d’appairage de l’écran TvLatch</string>
+    <string name="lock_pairing_code_hint">Code d’appairage</string>
+    <string name="lock_unlock_tv">Déverrouiller la TV</string>
+    <string name="lock_unlock_app">Déverrouiller cette app</string>
+    <string name="lock_no_app">Ce blocage n’a aucune app à déverrouiller. Utilisez Déverrouiller la TV.</string>
+    <string name="lock_starting">TvLatch démarre encore. Réessayez.</string>
+    <string name="lock_check_failed">Impossible de vérifier le code. Réessayez.</string>
+    <string name="lock_bad_code">Saisissez le code d’appairage à 6 chiffres.</string>
+    <string name="lock_unknown_code">Ce code d’appairage n’est pas valide.</string>
+    <string name="lock_used_expired">Ce code a déjà été utilisé ou a expiré.</string>
+    <string name="lock_unlock_failed">Déverrouillage impossible (%1$s).</string>
+</resources>

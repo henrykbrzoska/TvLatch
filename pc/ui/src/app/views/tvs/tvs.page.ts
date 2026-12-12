@@ -2,23 +2,24 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { PairedTvStore } from '../paired-tv/paired-tv.store';
 import { TvApiService } from '../../core/tv-api.service';
+import { I18nService, Tpipe } from '../../i18n/i18n.service';
 
 /**
- * CRUD listy sparowanych TV (PairedTv): wybór aktywnego,
- * edycja nazwy/adresu, usuwanie. Tokenów nie pokazujemy wprost
- * (jawny tekst w store — wystarczy na etap 6).
+ * CRUD of the paired TV list (PairedTv): choose the active one,
+ * edit name/address, delete. Tokens are not shown directly
+ * (plain text in the store — good enough for stage 6).
  */
 @Component({
   selector: 'tvs-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, Tpipe],
   template: `
-    <h2>Telewizory</h2>
-    <p><a routerLink="/pair">Sparuj nowy TV</a></p>
+    <h2>{{ 'tvs.title' | t }}</h2>
+    <p><a routerLink="/pair">{{ 'tvs.pairNew' | t }}</a></p>
     @if (store.pairedTvs.isLoading()) {
-      <p>Ładowanie…</p>
+      <p>{{ 'common.loading' | t }}</p>
     } @else if (store.pairedTvs.error()) {
-      <p class="error">Błąd: {{ store.pairedTvs.error() }}</p>
+      <p class="error">{{ 'common.error' | t: { message: storeError() } }}</p>
     } @else {
       <ul class="tvs">
         @for (t of store.pairedTvs.value() ?? []; track t.id) {
@@ -26,22 +27,22 @@ import { TvApiService } from '../../core/tv-api.service';
             <strong>{{ t.name }}</strong>
             <code>{{ t.address }}</code>
             @if (t.id === tv.activeId()) {
-              <span class="badge">aktywny</span>
+              <span class="badge">{{ 'tvs.active' | t }}</span>
             } @else {
-              <button type="button" (click)="tv.setActive(t.id)">Ustaw aktywny</button>
+              <button type="button" (click)="tv.setActive(t.id)">{{ 'tvs.setActive' | t }}</button>
             }
             <span class="actions">
-              <button type="button" (click)="rename(t.id, t.name)">Zmień nazwę</button>
-              <button type="button" (click)="remove(t.id)">Usuń</button>
+              <button type="button" (click)="rename(t.id, t.name)">{{ 'tvs.rename' | t }}</button>
+              <button type="button" (click)="remove(t.id)">{{ 'common.delete' | t }}</button>
             </span>
           </li>
         } @empty {
-          <li>Brak sparowanych TV. <a routerLink="/pair">Sparuj pierwszy</a>.</li>
+          <li>{{ 'tvs.empty' | t }} <a routerLink="/pair">{{ 'tvs.pairFirst' | t }}</a>.</li>
         }
       </ul>
     }
     @if (error()) {
-      <p class="error">Błąd: {{ error() }}</p>
+      <p class="error">{{ 'common.error' | t: { message: error()! } }}</p>
     }
   `,
   styles: [
@@ -58,14 +59,20 @@ import { TvApiService } from '../../core/tv-api.service';
 export class TvsPage {
   protected readonly store = inject(PairedTvStore);
   protected readonly tv = inject(TvApiService);
+  private readonly i18n = inject(I18nService);
   protected readonly err = signal<string | null>(null);
 
   error(): string | null {
     return this.err();
   }
 
+  storeError(): string {
+    const e = this.store.pairedTvs.error();
+    return e instanceof Error ? e.message : String(e);
+  }
+
   async rename(id: string, current: string): Promise<void> {
-    const name = window.prompt('Nazwa TV', current);
+    const name = window.prompt(this.i18n.t('tvs.renamePrompt'), current);
     if (!name || name === current) {
       return;
     }

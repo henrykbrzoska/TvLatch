@@ -1,50 +1,148 @@
 import { Component, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TvService } from '../tv.service';
+import { I18nService } from '../i18n/i18n.service';
+import { TPipe } from '../i18n/t.pipe';
 
-/** Dziennik zdarzeń z TV (GET /api/events, gdy agent wystawia). */
+/** TV event log (GET /api/events, when the agent serves it). */
 @Component({
   selector: 'journal-page',
+  imports: [
+    MatButtonModule,
+    MatCardModule,
+    MatChipsModule,
+    MatIconModule,
+    MatListModule,
+    MatProgressBarModule,
+    TPipe,
+  ],
   template: `
-    <h2>Dziennik</h2>
+    <div class="header">
+      <h2>{{ 'log.title' | t }}</h2>
+      <button
+        mat-raised-button
+        type="button"
+        [disabled]="tv.events.isLoading()"
+        (click)="tv.events.reload()"
+      >
+        <mat-icon>refresh</mat-icon>
+        {{ 'log.refresh' | t }}
+      </button>
+    </div>
+
     @if (!tv.isPaired()) {
-      <p class="warn">Najpierw <a href="/pair">sparuj urządzenie</a>.</p>
+      <mat-card appearance="outlined" class="warn">
+        <mat-card-content>
+          <span [innerHTML]="i18n.t('common.pairFirstHtml')"></span>
+        </mat-card-content>
+      </mat-card>
     }
-    <p><button type="button" (click)="tv.events.reload()">Odśwież</button></p>
+
     @if (tv.events.isLoading()) {
-      <p>Ładowanie dziennika…</p>
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'log.loading' | t" />
     } @else if (tv.events.error()) {
-      <p class="error">Błąd dziennika: {{ eventsError() }}</p>
+      <mat-card appearance="outlined" class="error">
+        <mat-card-content>
+          <mat-icon>error_outline</mat-icon>
+          {{ 'log.loadError' | t:{msg: eventsError()} }}
+        </mat-card-content>
+      </mat-card>
     } @else {
-      <ul>
-        @for (ev of tv.events.value() ?? []; track $index) {
-          <li>
-            <time>{{ ev.ts }}</time>
-            <strong>{{ ev.verdict }}</strong>
-            <code>{{ ev.package }}</code>
-            <span>{{ ev.reason }}</span>
-          </li>
-        } @empty {
-          <li>Brak wpisów.</li>
-        }
-      </ul>
+      @let events = tv.events.value() ?? [];
+      @if (events.length === 0) {
+        <mat-card appearance="outlined" class="empty">
+          <mat-card-content>{{ 'log.empty' | t }}</mat-card-content>
+        </mat-card>
+      } @else {
+        <mat-list>
+          @for (ev of events; track $index) {
+            <mat-list-item lines="3">
+              <span matListItemTitle class="title">
+                <mat-chip-set>
+                  <mat-chip
+                    disableRipple
+                    [highlighted]="true"
+                    [attr.data-verdict]="ev.verdict.toLowerCase()"
+                  >
+                    {{ verdictLabel(ev.verdict) }}
+                  </mat-chip>
+                </mat-chip-set>
+                <code>{{ ev.package }}</code>
+              </span>
+              <span matListItemLine class="ts">
+                <time>{{ fmtTs(ev.ts) }}</time>
+              </span>
+              <span matListItemLine>{{ reasonLabel(ev.reason) }}</span>
+            </mat-list-item>
+            @if (!$last) {
+              <mat-divider />
+            }
+          }
+        </mat-list>
+      }
     }
   `,
   styles: [
     `
-      .error { color: #b00020; }
-      .warn { background: #fff4d6; padding: 0.5rem; }
-      .hint { color: #555; font-size: 0.9rem; }
-      ul { padding-left: 0; list-style: none; }
-      li { border-bottom: 1px solid #eee; padding: 0.4rem 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }
-      time { color: #555; }
+      :host { display: block; }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.75rem;
+      }
+      mat-card { margin-bottom: 0.75rem; }
+      .warn {
+        background: var(--mat-sys-tertiary-container);
+        color: var(--mat-sys-on-tertiary-container);
+      }
+      .warn a { color: inherit; }
+      .error { color: var(--mat-sys-error); }
+      .error mat-card-content { display: flex; align-items: center; gap: 0.5rem; }
+      .empty { color: var(--mat-sys-on-surface-variant); }
+      .title { display: flex; align-items: center; gap: 0.5rem; }
+      .ts { color: var(--mat-sys-on-surface-variant); }
+      mat-chip-set { display: inline-flex; }
+      mat-chip[data-verdict='block'],
+      mat-chip[data-verdict='blocked'],
+      mat-chip[data-verdict='deny'],
+      mat-chip[data-verdict='denied'] {
+        --mat-chip-elevated-selected-container-color: var(--mat-sys-error-container);
+        --mat-chip-selected-label-text-color: var(--mat-sys-on-error-container);
+      }
+      mat-chip[data-verdict='allow'],
+      mat-chip[data-verdict='allowed'] {
+        --mat-chip-elevated-selected-container-color: var(--mat-sys-secondary-container);
+        --mat-chip-selected-label-text-color: var(--mat-sys-on-secondary-container);
+      }
     `,
   ],
 })
 export class JournalPage {
   readonly tv = inject(TvService);
+  readonly i18n = inject(I18nService);
 
   eventsError(): string {
-    const e = this.tv.events.error();
-    return e instanceof Error ? e.message : String(e);
+    return this.i18n.httpError(this.tv.events.error());
+  }
+
+  verdictLabel(v: string): string {
+    return this.i18n.map('verdict', v);
+  }
+
+  reasonLabel(r: string): string {
+    return this.i18n.map('reason', r);
+  }
+
+  fmtTs(ts: string): string {
+    const d = new Date(ts);
+    return isNaN(d.getTime()) ? ts : this.i18n.fmtDate(d, { dateStyle: 'medium', timeStyle: 'medium' });
   }
 }

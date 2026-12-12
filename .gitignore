@@ -11,6 +11,11 @@ node_modules/
 .bebok/run/
 .bebok/**/*.log
 *.log
+build-log*.txt
+
+# --- Local screenshots / test databases ---
+phone_screen*.png
+tvlatch-test.db*
 
 # --- Android build artefacts ---
 *.apk
